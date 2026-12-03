@@ -19,6 +19,14 @@ class AuthenticatedAppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final workspace = RoleWorkspace.fromRole(authState.role);
+    final currentPath = GoRouterState.of(context).uri.path;
+    final selectedDestination = workspace.navigationDestinations.indexWhere(
+      (destination) =>
+          currentPath == destination.route ||
+          (destination.route != workspace.route &&
+              currentPath.startsWith('${destination.route}/')),
+    );
+    final selectedIndex = selectedDestination < 0 ? 0 : selectedDestination;
     final username = authState.username?.trim().isNotEmpty == true
         ? authState.username!.trim()
         : 'User';
@@ -45,11 +53,16 @@ class AuthenticatedAppShell extends ConsumerWidget {
               : _MobileNavigationDrawer(
                   workspace: workspace,
                   username: username,
+                  selectedIndex: selectedIndex,
                 ),
           body: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showRail) _RoleNavigationRail(workspace: workspace),
+              if (showRail)
+                _RoleNavigationRail(
+                  workspace: workspace,
+                  selectedIndex: selectedIndex,
+                ),
               Expanded(
                 child: ColoredBox(
                   color: AppColors.background,
@@ -79,20 +92,23 @@ class _MobileNavigationDrawer extends StatelessWidget {
   const _MobileNavigationDrawer({
     required this.workspace,
     required this.username,
+    required this.selectedIndex,
   });
 
   final RoleWorkspace workspace;
   final String username;
+  final int selectedIndex;
 
   @override
   Widget build(BuildContext context) {
     return NavigationDrawer(
-      selectedIndex: 0,
-      onDestinationSelected: (_) {
+      selectedIndex: selectedIndex,
+      onDestinationSelected: (index) {
+        final destination = workspace.navigationDestinations[index];
         final currentPath = GoRouterState.of(context).uri.path;
         Navigator.of(context).pop();
-        if (currentPath != workspace.route) {
-          context.go(workspace.route);
+        if (currentPath != destination.route) {
+          context.go(destination.route);
         }
       },
       children: [
@@ -135,20 +151,25 @@ class _MobileNavigationDrawer extends StatelessWidget {
             ],
           ),
         ),
-        NavigationDrawerDestination(
-          icon: Icon(workspace.icon),
-          selectedIcon: Icon(workspace.icon, color: AppColors.primary),
-          label: Text(workspace.navigationLabel),
-        ),
+        for (final destination in workspace.navigationDestinations)
+          NavigationDrawerDestination(
+            icon: Icon(destination.icon),
+            selectedIcon: Icon(destination.icon, color: AppColors.primary),
+            label: Text(destination.label),
+          ),
       ],
     );
   }
 }
 
 class _RoleNavigationRail extends StatelessWidget {
-  const _RoleNavigationRail({required this.workspace});
+  const _RoleNavigationRail({
+    required this.workspace,
+    required this.selectedIndex,
+  });
 
   final RoleWorkspace workspace;
+  final int selectedIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -159,10 +180,11 @@ class _RoleNavigationRail extends StatelessWidget {
       minWidth: 76,
       minExtendedWidth: 220,
       labelType: extended ? null : NavigationRailLabelType.all,
-      selectedIndex: 0,
-      onDestinationSelected: (_) {
-        if (GoRouterState.of(context).uri.path != workspace.route) {
-          context.go(workspace.route);
+      selectedIndex: selectedIndex,
+      onDestinationSelected: (index) {
+        final destination = workspace.navigationDestinations[index];
+        if (GoRouterState.of(context).uri.path != destination.route) {
+          context.go(destination.route);
         }
       },
       leading: Padding(
@@ -170,11 +192,12 @@ class _RoleNavigationRail extends StatelessWidget {
         child: Icon(Icons.eco_rounded, color: AppColors.primary, size: 26),
       ),
       destinations: [
-        NavigationRailDestination(
-          icon: Icon(workspace.icon),
-          selectedIcon: Icon(workspace.icon, color: AppColors.primary),
-          label: Text(workspace.navigationLabel),
-        ),
+        for (final destination in workspace.navigationDestinations)
+          NavigationRailDestination(
+            icon: Icon(destination.icon),
+            selectedIcon: Icon(destination.icon, color: AppColors.primary),
+            label: Text(destination.label),
+          ),
       ],
     );
   }

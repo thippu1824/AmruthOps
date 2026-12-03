@@ -1,12 +1,12 @@
-﻿# AmruthOps Project Status
+# AmruthOps Project Status
 
 **Reviewed:** 2026-12-03  
 **Branch:** `Refactor_Login`  
-**HEAD:** `f018bba` â€” `Harden authentication and session management`
+**HEAD:** `a48cd69` — `Landing page implementation` (working tree includes Phase 2 changes)
 
 ## Current baseline
 
-AmruthOps is an Android-first Flutter/Dart client for the Spring Boot API. The selected stack is Riverpod 3, Dio, GoRouter, `flutter_secure_storage`, and `material_ui`. Authentication remains the stable baseline. Phase 1 added the reusable design system and authenticated app shell; business modules and live dashboard data are not implemented.
+AmruthOps is an Android-first Flutter/Dart client for the Spring Boot API. The selected stack is Riverpod 3, Dio, GoRouter, `flutter_secure_storage`, and `material_ui`. Authentication remains the stable baseline. Phase 1 added the reusable design system and authenticated app shell; Plant Management is implemented. User and role management, product management, and live dashboard data are not implemented.
 
 The Phase 1 work preserved the pre-existing authentication edits and documentation. It did not modify authentication implementation or login UI.
 
@@ -19,12 +19,13 @@ The Phase 1 work preserved the pre-existing authentication edits and documentati
 - `lib/core/storage/`: secure session storage, legacy-key migration, serialized operations, invalidation and generation guards.
 - `lib/core/theme/`: shared light theme and centralized color, typography, spacing, radius and elevation tokens.
 - `lib/features/auth/`: login screen, auth API/repository/provider, and login response model.
-- `lib/features/dashboard/presentation/`: reusable authenticated shell, role workspace metadata and temporary role landing content.
+- `lib/features/dashboard/presentation/`: reusable authenticated shell, role workspace metadata and temporary role landing content. Plants is exposed only for the primary `SUPER_ADMIN` role.
 - `lib/shared/widgets/`: reusable header, content/metric cards, section header, buttons, status badge, and loading/empty/error states.
+- `lib/features/plants/`: plant DTO/page models, Dio API client, repository, Riverpod providers, directory, details and create/edit screens.
 - `assets/images/amruth_logo.png`: configured brand image.
-- `test/`: auth-flow, app-shell and startup-route widget tests.
+- `test/`: auth-flow, app-shell, startup-route and plant API/repository/UI/route tests.
 
-The routes remain `/login`, `/splash`, `/super-admin`, `/dispatcher`, `/plant-coordinator`, `/supervisor`, and `/unsupported-role`. All four authenticated routes render the shared shell and role-specific landing copy. At present, each role exposes only its working Home destination; future modules are intentionally absent from navigation. No production KPIs or business-management screens exist yet.
+The existing login, splash, role-home, and unsupported-role routes remain. Super Admin plant routes are `/super-admin/plants`, `/super-admin/plants/new`, `/super-admin/plants/:id`, and `/super-admin/plants/:id/edit`; they are restricted to the current primary-role authorization model. Other role navigation remains unchanged. The plant directory supports server search, active filtering and pages of 20, with create/edit/details and status confirmation.
 
 ## Authentication baseline
 
@@ -34,15 +35,15 @@ Authentication is frozen as the stable baseline. Phase 1 changed no auth impleme
 
 ## Verification
 
-- `flutter analyze`: passed with no issues after Phase 1.
-- `flutter test`: all 23 tests passed after Phase 1 (15 existing tests and 8 new shell tests).
-- New shell tests cover all four roles, tablet navigation, role-route protection, unauthenticated protection and logout routing.
+- `flutter analyze`: passed after Phase 2 with no issues.
+- `flutter test`: all 44 tests passed after Phase 2 (15 authentication, 8 shell, and 21 plant/API/repository/route tests).
+- Shell regression tests cover all four roles, tablet navigation, role-route protection, unauthenticated protection and logout routing. Plant tests cover supported API query/payloads, repository error mapping, loading/empty/error states, search/filter/pagination, create/edit/status confirmation, and role route protection.
 - Latest auth regression includes an active secure-storage read overlapping logout.
-- No new packages were added for Phase 1.
+- No new packages were added in Phase 1 or Phase 2.
 
 ## Known gaps and constraints
 
-- No production dashboard KPIs, admin, workforce, planning, reporting, review or analytics UI is implemented.
+- No user/role management, product management, dashboard KPIs, workforce, planning, reporting, review or analytics UI is implemented. Backend source remains unchanged.
 - `README.md` is still the Flutter starter README.
 - `lib/core/config/api_config.dart` points at a local HTTP address; deployment configuration is not established here.
 - Backend source is not present in this repository. The supplied roadmap is the source for the broader API inventory; unspecified DTO details remain unknown.
@@ -52,6 +53,8 @@ Authentication is frozen as the stable baseline. Phase 1 changed no auth impleme
 
 **Phase 0 — Repository baseline and durable project memory: complete.**
 
-**Phase 1 — Design system and authenticated app shell: complete.** Design tokens, shared widgets, responsive role shell and temporary role landing content are implemented and validated. No API integration was added.
+**Phase 1 — Design system and authenticated app shell: complete.** Design tokens, shared widgets, responsive role shell and temporary role landing content are implemented and validated.
 
-**Next phase: Phase 2 — Super Admin dashboard.** Begin only after explicit user approval. Do not start it automatically.
+**Phase 2 — Plant Management: complete.** Backend-backed directory, search/status filters, pagination, details, create/edit, status changes, SUPER_ADMIN-only routes/navigation, and regression tests are implemented. `flutter analyze` and `flutter test` pass.
+
+**Next phase: Phase 3 — User and Role Management.** Requires explicit approval. Multi-role authorization surviving app restart is a Phase 3 requirement; Phase 2 retains primary-role authorization.

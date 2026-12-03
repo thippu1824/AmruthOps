@@ -43,55 +43,31 @@ These are visual references. Exact values shown in the image are illustrative an
 
 ---
 
-## 2. Existing Flutter implementation â€” known baseline
+## 2. Existing Flutter implementation — known baseline
 
-The following was implemented before this roadmap:
-- Flutter project created at the path above.
-- `material_ui` is used for Material/Cupertino widgets. Existing Flutter code imports `package:material_ui/material_ui.dart`; do not casually replace this with `package:flutter/material.dart`.
-- Riverpod 3 for state management.
-- Dio for HTTP.
-- GoRouter for navigation.
-- flutter_secure_storage for session persistence.
-- Feature-oriented folder structure.
-- Login UI and backend login integration.
-- JWT access and refresh token handling.
-- Startup session restoration and refresh.
-- Refresh-token rotation.
-- Concurrent 401 refresh coordination and one-time request retry.
-- Session expiry handling and logout.
-- Race protections for logout versus refresh/restoration.
-- Splash route declared.
-- Latest verified baseline: `flutter analyze` reports no issues and `flutter test` passes all 15 tests, including the active secure-storage read/logout regression.
-- Physical Android testing was previously performed on a Samsung device, but the latest authentication hardening still requires final on-device regression testing.
+AmruthOps now includes completed Phase 0 documentation, the Phase 1 design system/authenticated shell, and Phase 2 Plant Management. The Flutter implementation uses Riverpod 3, Dio, GoRouter, `flutter_secure_storage`, a feature-based structure, and `package:material_ui/material_ui.dart` imports.
 
-### Existing Flutter structure (verify actual current tree before changing)
+Authentication remains the protected baseline: login/refresh, secure session restoration, token rotation, coordinated one-time 401 retry, session-expiry handling, logout, legacy secure-storage migration, and logout/restoration race protection. Phase 2 did not modify authentication, token storage, login UI, or backend code.
+
+### Current Flutter structure
 ```text
 lib/
   main.dart
-  core/
-    config/
-    network/
-    router/
-    storage/
-    theme/
+  core/                  # config, network, router, storage, theme
   features/
-    auth/
-      data/
-      models/
-      providers/
-      presentation/
-    dashboard/
-      (directory exists; currently has no source files)
-  shared/
-    widgets/
-      amruth_ops_header.dart (currently empty)
+    auth/                # login and session management
+    dashboard/           # authenticated shell and role landing
+    plants/              # models, API/repository, providers, screens
+  shared/widgets/        # reusable design-system components
 test/
   auth_flow_test.dart
+  app_shell_test.dart
   widget_test.dart
+  plant_route_test.dart
+  features/plants/       # API, repository and widget tests
 ```
 
-The only implemented feature is authentication. Dashboard route destinations are inline placeholder screens in `app_router.dart`; no dashboard screens, data clients or feature providers exist yet.
-
+The plant feature uses the existing Dio client and Riverpod providers. Only primary-role `SUPER_ADMIN` users can access its routes in Phase 2. Multi-role authorization surviving session restoration is required in Phase 3. No product, user administration, dashboard KPI, workforce, production planning/reporting, review, or analytics UI has been implemented. Automated tests and analysis are recorded in `docs/PROJECT_STATUS.md`.
 ### Critical rules
 - Do not rewrite working authentication.
 - Do not change the login UI while implementing unrelated features.
@@ -283,34 +259,16 @@ Each phase must be completed, tested, reviewed and committed before the next pha
 - Use `material_ui` imports consistently with current project.
 - Do not add dummy data as if it were live.
 
-**Acceptance:** Met. App shell renders for all four roles, currently exposes only a functional Home destination, protects role routes, logs out through the existing auth controller, and passes analyzer/tests.
+**Phase 1 acceptance:** Met. The app shell renders for all four roles, initially exposed each role Home destination, protected role routes, and preserved logout through the existing auth controller. Phase 2 adds only the approved Super Admin Plants destination.
 
-### Phase 2 â€” Super Admin dashboard (real production analytics)
-Connect:
-- KPI endpoint.
-- Planned-vs-actual/date trend.
-- Plant-wise, product-wise, achievement-by-plant charts.
-- Date, plant, product and supervisor filters.
-- Pending report count from KPI.
-- CSV export action.
+### Phase 2 — Plant management (Super Admin)
+**Current status: COMPLETE.** Plant directory, search, active/inactive filters, backend pagination, details, create/edit, and confirmed activation/deactivation are implemented using the existing API. `flutter analyze` and all automated tests pass. No backend or authentication files were changed.
 
-Do not display fake â€œ14 plantsâ€ or â€œ50 workersâ€ unless loaded from a real endpoint/configuration; plant and workforce list endpoints can support separate counts but do not imply a dedicated dashboard KPI.
+Connect the verified `/api/plants` operations below. Show no physical delete action. Current app authorization uses the user's primary role; multi-role access and persistence across restoration are a Phase 3 requirement.
 
-**Acceptance:** Loading, empty, error, refresh and filter states work; KPI/chart values are from backend; tap-through routes open implemented screens only.
+**Acceptance:** CRUD/status actions work against backend; paginated lists/search are correct; validation, loading, empty, error, and confirmation states are covered; only SUPER_ADMIN can access plant routes.
 
-### Phase 3 â€” Plant and product management (Super Admin)
-Screens:
-- Plant list/search/filter/status.
-- Plant detail/create/edit and activate/deactivate.
-- Product list/search/filter/status.
-- Product detail/create/edit and activate/deactivate.
-- Form validation and duplicate-code error handling.
-
-Connect `/api/plants` and `/api/products` routes above.
-
-**Acceptance:** CRUD/status actions work against backend; paginated lists/search are correct; no physical delete action is shown.
-
-### Phase 4 â€” User and role management (Super Admin)
+### Phase 3 — User and role management (Super Admin)
 Screens:
 - User list/search/filter by role and active state.
 - User detail/create/edit.
@@ -323,7 +281,31 @@ Connect `/api/users` routes above. Inspect actual DTOs before building fields; d
 
 **Acceptance:** User actions work; last-active-admin and backend validation errors are displayed gracefully.
 
-### Phase 5 â€” Worker management (Plant Coordinator and Super Admin)
+**Required authorization work:** Support users with multiple assigned roles, including `SUPER_ADMIN`, and preserve those roles during secure session restoration so Super Admin access survives application restart. Implement general user-to-plant access as many-to-many authorization, separately from date-wise Supervisor operational assignments. Backend plant authorization remains authoritative; Super Admin retains global access.
+
+### Phase 4 — Product management (Super Admin)
+Screens:
+- Product list/search/filter/status.
+- Product details/create/edit and activate/deactivate.
+- Form validation and duplicate-code error handling.
+
+Connect `/api/products` after verifying its exact DTOs and query behavior against backend source.
+
+**Acceptance:** Product operations use backend data; no physical delete action is shown.
+
+### Phase 5 — Super Admin dashboard (real production analytics)
+Connect:
+- KPI endpoint.
+- Planned-vs-actual/date trend.
+- Plant-wise, product-wise, achievement-by-plant charts.
+- Date, plant, product and supervisor filters.
+- Pending report count from KPI.
+- CSV export action.
+
+Do not display fabricated counts or values. Plant and workforce list endpoints may support separately labeled counts but do not imply a dedicated dashboard KPI.
+
+**Acceptance:** Loading, empty, error, refresh and filter states work; KPI/chart values are from backend; tap-through routes open implemented screens only.
+### Phase 6 â€” Worker management (Plant Coordinator and Super Admin)
 Screens:
 - Worker directory with search/active filter.
 - Create/edit worker.
@@ -335,7 +317,7 @@ Connect `/api/workers`.
 
 **Acceptance:** Workers are clearly distinguished from application users; no login/password UI is provided for Workers.
 
-### Phase 6 â€” Workforce planning and daily assignment
+### Phase 7 â€” Workforce planning and daily assignment
 Screens:
 - Select assignment date and plant.
 - View current Supervisor and Worker groups.
@@ -351,7 +333,7 @@ Connect `/api/workforce-assignments`.
 
 **Acceptance:** No conflicting assignments can be created; bulk assignment is treated as all-or-nothing; UI refreshes from server after changes.
 
-### Phase 7 â€” Production planning (Dispatcher and Super Admin)
+### Phase 8 â€” Production planning (Dispatcher and Super Admin)
 Screens:
 - Plan list with date/range, plant, product and status filters.
 - Create/edit draft plan.
@@ -365,7 +347,7 @@ Connect `/api/production-plans`.
 
 **Acceptance:** Plans are persisted and reloaded from backend; conflicts and invalid transitions are shown clearly.
 
-### Phase 8 â€” Supervisor home and production report creation
+### Phase 9 â€” Supervisor home and production report creation
 Screens:
 - Supervisor dashboard/home.
 - Assigned plant and current date context.
@@ -387,7 +369,7 @@ Connect:
 
 **Acceptance:** Supervisor can only see their assigned published plans and own reports; validation and duplicate submission errors are handled.
 
-### Phase 9 â€” Production photo upload and viewing
+### Phase 10 â€” Production photo upload and viewing
 Implement R2 signed URL flow:
 1. Request upload session from backend.
 2. Upload bytes directly to signed URL with exact required headers.
@@ -400,7 +382,7 @@ Implement R2 signed URL flow:
 
 **Acceptance:** Upload and download work on physical device/network; progress, retries and failure states are handled; photo access follows backend ownership rules.
 
-### Phase 10 â€” Super Admin report review and approval
+### Phase 11 â€” Super Admin report review and approval
 Screens:
 - Pending review queue.
 - Filterable report list.
@@ -415,7 +397,7 @@ Connect `/api/production-report-reviews` routes.
 
 **Acceptance:** State transitions and history are displayed exactly as backend returns them; duplicate/invalid transitions handled.
 
-### Phase 11 â€” Analytics, report filters and CSV export
+### Phase 12 â€” Analytics, report filters and CSV export
 - Full analytics screen with trend, plant, product and achievement charts.
 - Filter by date range, plant, product and Supervisor.
 - Export filtered published reports as CSV.
@@ -424,7 +406,7 @@ Connect `/api/production-report-reviews` routes.
 
 **Acceptance:** Charts and exported filters agree with backend results; no client-side recalculation that contradicts backend definitions.
 
-### Phase 12 â€” Cross-role polish, reliability and release readiness
+### Phase 13 â€” Cross-role polish, reliability and release readiness
 - Verify role-based navigation for all four roles.
 - Offline/network failure UX and retry strategy.
 - Accessibility, font scaling, touch targets and device-size testing.
@@ -498,8 +480,6 @@ Before and after every phase:
 
 ## 8. Current next action
 
-**Phase 0 and Phase 1 are complete. The next coding phase is Phase 2 — Super Admin dashboard — only after explicit user approval.**
+**Phases 0, 1, and 2 are complete. Phase 3 — User and Role Management — is next, only after explicit user approval.**
 
-Phase 1 documentation and validation are complete. Do not start Phase 2 or alter authentication until the user explicitly approves the next phase.
-
-After Phase 1 is reviewed and committed, request explicit approval before beginning Phase 2 (Super Admin dashboard).
+Plant management is implemented and validated. Do not begin Phase 3 automatically. Multi-role authorization and its persistence through session restoration are explicit Phase 3 requirements; they were not added in Phase 2.

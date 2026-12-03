@@ -9,6 +9,7 @@ class RoleWorkspace {
     required this.description,
     required this.icon,
     required this.route,
+    required this.navigationDestinations,
   });
 
   final String role;
@@ -18,6 +19,7 @@ class RoleWorkspace {
   final String description;
   final IconData icon;
   final String route;
+  final List<RoleNavigationDestination> navigationDestinations;
 
   static const superAdmin = RoleWorkspace(
     role: 'SUPER_ADMIN',
@@ -27,6 +29,18 @@ class RoleWorkspace {
     description: 'Your organization-wide operations workspace.',
     icon: Icons.dashboard_rounded,
     route: '/super-admin',
+    navigationDestinations: [
+      (
+        label: 'Dashboard',
+        route: '/super-admin',
+        icon: Icons.dashboard_rounded,
+      ),
+      (
+        label: 'Plants',
+        route: '/super-admin/plants',
+        icon: Icons.factory_outlined,
+      ),
+    ],
   );
 
   static const dispatcher = RoleWorkspace(
@@ -37,6 +51,13 @@ class RoleWorkspace {
     description: 'Your production coordination workspace.',
     icon: Icons.local_shipping_outlined,
     route: '/dispatcher',
+    navigationDestinations: [
+      (
+        label: 'Dispatcher Home',
+        route: '/dispatcher',
+        icon: Icons.local_shipping_outlined,
+      ),
+    ],
   );
 
   static const plantCoordinator = RoleWorkspace(
@@ -47,6 +68,13 @@ class RoleWorkspace {
     description: 'Your plant and workforce coordination workspace.',
     icon: Icons.factory_outlined,
     route: '/plant-coordinator',
+    navigationDestinations: [
+      (
+        label: 'Coordinator Home',
+        route: '/plant-coordinator',
+        icon: Icons.factory_outlined,
+      ),
+    ],
   );
 
   static const supervisor = RoleWorkspace(
@@ -57,6 +85,13 @@ class RoleWorkspace {
     description: 'Your assigned plant operations workspace.',
     icon: Icons.engineering_outlined,
     route: '/supervisor',
+    navigationDestinations: [
+      (
+        label: 'Supervisor Home',
+        route: '/supervisor',
+        icon: Icons.engineering_outlined,
+      ),
+    ],
   );
 
   static const unsupported = RoleWorkspace(
@@ -67,6 +102,9 @@ class RoleWorkspace {
     description: 'Your AmruthOps workspace.',
     icon: Icons.home_outlined,
     route: '/',
+    navigationDestinations: [
+      (label: 'Home', route: '/', icon: Icons.home_outlined),
+    ],
   );
 
   static RoleWorkspace fromRole(String? role) => switch (role) {
@@ -77,3 +115,9 @@ class RoleWorkspace {
     _ => unsupported,
   };
 }
+
+typedef RoleNavigationDestination = ({
+  String label,
+  String route,
+  IconData icon,
+});

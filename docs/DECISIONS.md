@@ -31,3 +31,11 @@ Decisions are recorded with their date and rationale. Update this log when a new
 - Until business modules are implemented, show only each role's functional Home destination. Do not add clickable links for future modules or show fabricated KPIs.
 - Use a navigation drawer on phone-width layouts and a navigation rail on larger layouts, with shared responsive content constraints.
 - Phase 1 introduces no API integration or new dependencies. Logout continues through the existing `AuthController.logout()` flow.
+
+## 2026-12-03 — Plant management and authorization boundaries
+
+- Phase 2 uses the existing primary-role authorization model. A Super Admin test account must have `SUPER_ADMIN` as its primary role. Multi-role authorization, including preservation across session restoration/restart, is an explicit Phase 3 requirement and is not a permanent limitation.
+- General user-to-plant authorization is a many-to-many relationship: users may access multiple plants and plants may be accessible to multiple users. Backend authorization enforces access; Super Admin retains global access.
+- General plant access is separate from date-wise Supervisor operational assignment through `workforce_assignments`. Do not merge the authorization and work-allocation relationships.
+- Future operational forms for Supervisor, Dispatcher, and Plant Coordinator use centrally managed, versioned backend JSON/JSONB configurations. Reports retain their original form version for historical interpretation; bundled templates may seed configurations but are not the runtime source.
+- Phase 2 plant UI uses the verified existing API only; it adds no dependencies and changes no backend/authentication code.

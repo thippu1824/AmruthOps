@@ -1,7 +1,7 @@
 # AmruthOps API Contract
 
 **Reviewed:** 2026-12-03  
-**Contract source:** The user-supplied `IMPLEMENTATION_ROADMAP.md` and the existing Flutter authentication implementation. The Spring Boot source is not present in this repository, so this document does not claim an independent backend audit. Where the supplied source does not specify DTO fields or response shapes, they are intentionally left unspecified.
+**Contract source:** Existing Flutter authentication plus the reviewed Spring Boot source for the Phase 2 plant endpoints. Other backend capability inventory remains based on the supplied roadmap; do not infer unspecified DTOs.
 
 The base URL currently configured in Flutter is `http://192.168.1.3:8080/api`; it is a local development setting, not a production contract.
 
@@ -19,8 +19,10 @@ Roles documented by the roadmap: `SUPER_ADMIN`, `DISPATCHER`, `PLANT_COORDINATOR
 | Capability | Documented operations | Documented filters / constraints |
 |---|---|---|
 | Users | `POST /api/users`; `GET /api/users`; `GET /api/users/{id}`; `PUT /api/users/{id}`; `PATCH /api/users/{id}/status`; `PATCH /api/users/{id}/roles`; `PATCH /api/users/{id}/password` | List supports pagination, search, role and active filters. DTO fields are not specified here. |
-| Plants | `POST /api/plants`; `GET /api/plants`; `GET /api/plants/{id}`; `PUT /api/plants/{id}`; `PATCH /api/plants/{id}/status` | List supports pagination, search and active filters. |
+| Plants | `POST /api/plants`; `GET /api/plants`; `GET /api/plants/{id}`; `PUT /api/plants/{id}`; `PATCH /api/plants/{id}/status` | SUPER_ADMIN. List: `page` default 0; `size` default 20, max 100; `search` is a case-insensitive substring of name/code; optional `active`; `sortBy` allowlist `id`, `plantCode`, `plantName`, `active`, `createdAt`, `updatedAt` (default `plantName`); `direction` default `ASC`. |
 | Products | `POST /api/products`; `GET /api/products`; `GET /api/products/{id}`; `PUT /api/products/{id}`; `PATCH /api/products/{id}/status` | List supports pagination, search and active filters. Units: `TON`, `KILOGRAM`, `BAG`, `PIECE`. |
+
+Plant create/update request fields: required `plantCode` (1–30 letters, digits, dots, underscores or hyphens; case-insensitive uniqueness), required `plantName` (max 100), optional `description` (max 1,000). Response fields: `id`, `plantCode`, `plantName`, `description`, `active`, `createdAt`, `updatedAt`. List returns `content`, `page`, `size`, `totalElements`, `totalPages`, `first`, and `last`. Create returns HTTP 201 with `PlantResponse` and a `Location` header; list/get/update/status return HTTP 200, with plant writes returning the DTO. Status request is `{ "active": true }` or `{ "active": false }`. Standard errors use `timestamp`, `status`, `code`, `message`, `fieldErrors`, and `path`; relevant statuses include 400 validation, 401 unauthenticated, 403 forbidden, 404 missing plant, and 409 duplicate plant code.
 
 These management operations are documented for Super Admin. Request and response DTO schemas beyond explicitly listed constraints must be inspected in backend source before implementation.
 

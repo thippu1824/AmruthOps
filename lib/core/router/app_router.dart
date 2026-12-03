@@ -6,6 +6,9 @@ import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/dashboard/presentation/authenticated_app_shell.dart';
 import '../../features/dashboard/presentation/role_landing_screen.dart';
+import '../../features/plants/presentation/plant_details_screen.dart';
+import '../../features/plants/presentation/plant_directory_screen.dart';
+import '../../features/plants/presentation/plant_form_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() {
@@ -49,6 +52,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         return currentPath == '/unsupported-role' ? null : '/unsupported-role';
       }
 
+      if (currentPath.startsWith('/super-admin/plants')) {
+        if (authState.role != 'SUPER_ADMIN') return dashboardPath;
+        if (!_isDeclaredPlantPath(currentPath)) return '/super-admin/plants';
+        return null;
+      }
+
       if (currentPath == '/login' || currentPath == '/') {
         return dashboardPath;
       }
@@ -81,6 +90,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin',
         builder: (context, state) {
           return const AuthenticatedAppShell(child: RoleLandingScreen());
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/plants',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(child: PlantDirectoryScreen());
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/plants/new',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(child: PlantFormScreen());
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/plants/:id/edit',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return AuthenticatedAppShell(child: PlantFormScreen(plantId: id));
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/plants/:id',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return AuthenticatedAppShell(child: PlantDetailsScreen(plantId: id));
         },
       ),
 
@@ -121,6 +160,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
+
+bool _isDeclaredPlantPath(String path) =>
+    path == '/super-admin/plants' ||
+    path == '/super-admin/plants/new' ||
+    RegExp(r'^/super-admin/plants/\d+(/edit)?$').hasMatch(path);
 
 String? _getDashboardPath(String? role) {
   switch (role) {
