@@ -1,11 +1,12 @@
-
 import 'package:dio/dio.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../models/login_response.dart';
 
 class AuthApi {
-  final Dio _dio = DioClient.instance;
+  AuthApi({Dio? dio}) : _dio = dio ?? DioClient.instance;
+
+  final Dio _dio;
 
   Future<LoginResponse> login({
     required String username,
@@ -13,29 +14,18 @@ class AuthApi {
   }) async {
     final response = await _dio.post(
       '/auth/login',
-      data: {
-        'username': username,
-        'password': password,
-      },
+      data: {'username': username, 'password': password},
     );
 
-    return LoginResponse.fromJson(
-      response.data as Map<String, dynamic>,
-    );
+    return LoginResponse.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<LoginResponse> refresh({
-    required String refreshToken,
-  }) async {
+  Future<LoginResponse> refresh({required String refreshToken}) async {
     final response = await _dio.post(
       '/auth/refresh',
-      data: {
-        'refreshToken': refreshToken,
-      },
+      data: {'refreshToken': refreshToken},
     );
 
-    return LoginResponse.fromJson(
-      response.data as Map<String, dynamic>,
-    );
+    return LoginResponse.fromJson(response.data as Map<String, dynamic>);
   }
 }

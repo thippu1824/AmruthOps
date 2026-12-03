@@ -1,4 +1,3 @@
-
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,12 +5,7 @@ import '../data/auth_repository.dart';
 import '../models/login_response.dart';
 import '../../../core/network/dio_client.dart';
 
-enum AuthStatus {
-  initializing,
-  unauthenticated,
-  loading,
-  authenticated,
-}
+enum AuthStatus { initializing, unauthenticated, loading, authenticated }
 
 class AuthState {
   final AuthStatus status;
@@ -30,30 +24,35 @@ class AuthState {
 
   bool get isAuthenticated => status == AuthStatus.authenticated;
   bool get isLoading =>
-      status == AuthStatus.loading ||
-          status == AuthStatus.initializing;
+      status == AuthStatus.loading || status == AuthStatus.initializing;
 }
 
-final authRepositoryProvider =
-Provider<AuthRepository>((ref) => AuthRepository());
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => AuthRepository(),
+);
 
 class AuthController extends Notifier<AuthState> {
+  int _operationId = 0;
+
   @override
   AuthState build() {
-    DioClient.onSessionExpired = handleSessionExpired;
+    void callback() => handleSessionExpired();
+    final handlerId = DioClient.registerSessionExpiredHandler(callback);
+    ref.onDispose(() {
+      DioClient.unregisterSessionExpiredHandler(handlerId, callback);
+    });
 
     return const AuthState();
   }
 
   Future<void> restoreSession() async {
+    final operationId = ++_operationId;
     try {
-      final session =
-      await ref.read(authRepositoryProvider).restoreSession();
+      final session = await ref.read(authRepositoryProvider).restoreSession();
 
+      if (operationId != _operationId) return;
       if (session == null) {
-        state = const AuthState(
-          status: AuthStatus.unauthenticated,
-        );
+        state = const AuthState(status: AuthStatus.unauthenticated);
         return;
       }
 
@@ -64,15 +63,15 @@ class AuthController extends Notifier<AuthState> {
         roles: [session.role],
       );
     } catch (_) {
-      await ref.read(authRepositoryProvider).logout();
+      if (operationId != _operationId) return;
+      // A transient restore failure must not erase potentially valid tokens.
 
-      state = const AuthState(
-        status: AuthStatus.unauthenticated,
-      );
+      state = const AuthState(status: AuthStatus.unauthenticated);
     }
   }
 
   void handleSessionExpired() {
+    _operationId++;
     state = const AuthState(
       status: AuthStatus.unauthenticated,
       errorMessage: 'Your session has expired. Please log in again.',
@@ -83,14 +82,15 @@ class AuthController extends Notifier<AuthState> {
     required String username,
     required String password,
   }) async {
+    final operationId = ++_operationId;
     state = const AuthState(status: AuthStatus.loading);
 
     try {
-      final LoginResponse response =
-      await ref.read(authRepositoryProvider).login(
-        username: username,
-        password: password,
-      );
+      final LoginResponse response = await ref
+          .read(authRepositoryProvider)
+          .login(username: username, password: password);
+
+      if (operationId != _operationId) return;
 
       state = AuthState(
         status: AuthStatus.authenticated,
@@ -99,6 +99,7 @@ class AuthController extends Notifier<AuthState> {
         roles: response.roles,
       );
     } on DioException catch (e) {
+      if (operationId != _operationId) return;
       String message = 'Unable to connect to the server.';
 
       if (e.response?.statusCode == 401) {
@@ -109,8 +110,7 @@ class AuthController extends Notifier<AuthState> {
         final data = e.response!.data as Map;
         final serverMessage = data['message'];
 
-        if (serverMessage is String &&
-            serverMessage.trim().isNotEmpty) {
+        if (serverMessage is String && serverMessage.trim().isNotEmpty) {
           message = serverMessage;
         }
       }
@@ -120,6 +120,7 @@ class AuthController extends Notifier<AuthState> {
         errorMessage: message,
       );
     } catch (_) {
+      if (operationId != _operationId) return;
       state = const AuthState(
         status: AuthStatus.unauthenticated,
         errorMessage: 'Something went wrong. Please try again.',
@@ -128,13 +129,14 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    final operationId = ++_operationId;
+    state = const AuthState(status: AuthStatus.unauthenticated);
     await ref.read(authRepositoryProvider).logout();
 
-    state = const AuthState(
-      status: AuthStatus.unauthenticated,
-    );
+    if (operationId != _operationId) return;
   }
 }
 
-final authProvider =
-NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);

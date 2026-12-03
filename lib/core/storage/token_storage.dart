@@ -1,10 +1,64 @@
+import 'dart:convert';
+import 'dart:async';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-class TokenStorage {
-  TokenStorage();
+abstract interface class TokenStorageDriver {
+  Future<String?> read({required String key});
 
-  static const FlutterSecureStorage _storage =
-  FlutterSecureStorage();
+  Future<void> write({required String key, required String value});
+
+  Future<void> delete({required String key});
+}
+
+class _FlutterSecureStorageDriver implements TokenStorageDriver {
+  _FlutterSecureStorageDriver(this._storage);
+
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<String?> read({required String key}) => _storage.read(key: key);
+
+  @override
+  Future<void> write({required String key, required String value}) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete({required String key}) => _storage.delete(key: key);
+}
+
+class TokenStorage {
+  TokenStorage({TokenStorageDriver? storage})
+    : _storage =
+          storage ?? _FlutterSecureStorageDriver(const FlutterSecureStorage());
+
+  final TokenStorageDriver _storage;
+
+  static const String _sessionKey = 'auth_session';
+  static int _generation = 0;
+  static bool _invalidated = false;
+  static Future<void> _writeQueue = Future<void>.value();
+
+  int get generation => _generation;
+  bool get isInvalidated => _invalidated;
+
+  int beginNewSession() {
+    _generation++;
+    _invalidated = false;
+    return _generation;
+  }
+
+  Future<T> _serialize<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _writeQueue = _writeQueue.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
 
   static const String _accessTokenKey = 'access_token';
   static const String _refreshTokenKey = 'refresh_token';
@@ -14,28 +68,98 @@ class TokenStorage {
   Future<void> saveSession({
     required String accessToken,
     required String refreshToken,
+    String tokenType = 'Bearer',
     required String username,
     required String role,
+    int? expiresAtEpochSeconds,
+    int? expectedGeneration,
   }) async {
-    await _storage.write(key: _accessTokenKey, value: accessToken);
-    await _storage.write(key: _refreshTokenKey, value: refreshToken);
-    await _storage.write(key: _usernameKey, value: username);
-    await _storage.write(key: _roleKey, value: role);
+    // One secure-storage value prevents a rotated refresh token from being
+    // paired with stale fields if the app stops during persistence.
+    await _serialize(() async {
+      if (_invalidated ||
+          (expectedGeneration != null && expectedGeneration != _generation)) {
+        return;
+      }
+      await _storage.write(
+        key: _sessionKey,
+        value: jsonEncode({
+          'accessToken': accessToken,
+          'refreshToken': refreshToken,
+          'tokenType': tokenType,
+          'username': username,
+          'role': role,
+          'expiresAt': expiresAtEpochSeconds,
+        }),
+      );
+      await _deleteLegacyValues();
+    });
+  }
+
+  Future<Map<String, dynamic>?> _readSession() async {
+    return _serialize(() async {
+      if (_invalidated) return null;
+
+      final session = await _storage.read(key: _sessionKey);
+      if (session != null) {
+        try {
+          final decoded = jsonDecode(session);
+          return decoded is Map<String, dynamic> ? decoded : null;
+        } on FormatException {
+          return null;
+        }
+      }
+
+      // Migrate sessions written by earlier app versions.
+      final accessToken = await _storage.read(key: _accessTokenKey);
+      final refreshToken = await _storage.read(key: _refreshTokenKey);
+      final username = await _storage.read(key: _usernameKey);
+      final role = await _storage.read(key: _roleKey);
+      if (accessToken == null &&
+          refreshToken == null &&
+          username == null &&
+          role == null) {
+        return null;
+      }
+      return {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'username': username,
+        'role': role,
+      };
+    });
   }
 
   Future<String?> getAccessToken() async =>
-      _storage.read(key: _accessTokenKey);
+      (await _readSession())?['accessToken'] as String?;
 
   Future<String?> getRefreshToken() async =>
-      _storage.read(key: _refreshTokenKey);
+      (await _readSession())?['refreshToken'] as String?;
+
+  Future<String?> getTokenType() async =>
+      (await _readSession())?['tokenType'] as String? ?? 'Bearer';
 
   Future<String?> getUsername() async =>
-      _storage.read(key: _usernameKey);
+      (await _readSession())?['username'] as String?;
 
-  Future<String?> getRole() async =>
-      _storage.read(key: _roleKey);
+  Future<String?> getRole() async => (await _readSession())?['role'] as String?;
 
-  Future<void> clearSession() async {
+  Future<int?> getExpiresAt() async =>
+      (await _readSession())?['expiresAt'] as int?;
+
+  Future<void> clearSession({int? expectedGeneration}) async {
+    if (expectedGeneration != null && expectedGeneration != _generation) {
+      return;
+    }
+    _generation++;
+    _invalidated = true;
+    await _serialize(() async {
+      await _storage.delete(key: _sessionKey);
+      await _deleteLegacyValues();
+    });
+  }
+
+  Future<void> _deleteLegacyValues() async {
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
     await _storage.delete(key: _usernameKey);

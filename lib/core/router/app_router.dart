@@ -19,12 +19,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
 
   // Refresh navigation whenever authentication state changes.
-  ref.listen<AuthState>(
-    authProvider,
-        (previous, next) {
-      refreshNotifier.refresh();
-    },
-  );
+  ref.listen<AuthState>(authProvider, (previous, next) {
+    refreshNotifier.refresh();
+  });
 
   final router = GoRouter(
     initialLocation: '/login',
@@ -47,9 +44,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final dashboardPath = _getDashboardPath(authState.role);
 
       if (dashboardPath == null) {
-        return currentPath == '/unsupported-role'
-            ? null
-            : '/unsupported-role';
+        return currentPath == '/unsupported-role' ? null : '/unsupported-role';
       }
 
       if (currentPath == '/login' || currentPath == '/') {
@@ -63,8 +58,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
 
-
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        },
+      ),
+
       GoRoute(
         path: '/login',
         builder: (context, state) {
@@ -75,45 +78,35 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/super-admin',
         builder: (context, state) {
-          return const PlaceholderScreen(
-            title: 'Super Admin Dashboard',
-          );
+          return const PlaceholderScreen(title: 'Super Admin Dashboard');
         },
       ),
 
       GoRoute(
         path: '/dispatcher',
         builder: (context, state) {
-          return const PlaceholderScreen(
-            title: 'Dispatcher Dashboard',
-          );
+          return const PlaceholderScreen(title: 'Dispatcher Dashboard');
         },
       ),
 
       GoRoute(
         path: '/plant-coordinator',
         builder: (context, state) {
-          return const PlaceholderScreen(
-            title: 'Plant Coordinator Dashboard',
-          );
+          return const PlaceholderScreen(title: 'Plant Coordinator Dashboard');
         },
       ),
 
       GoRoute(
         path: '/supervisor',
         builder: (context, state) {
-          return const PlaceholderScreen(
-            title: 'Supervisor Dashboard',
-          );
+          return const PlaceholderScreen(title: 'Supervisor Dashboard');
         },
       ),
 
       GoRoute(
         path: '/unsupported-role',
         builder: (context, state) {
-          return const PlaceholderScreen(
-            title: 'Unsupported User Role',
-          );
+          return const PlaceholderScreen(title: 'Unsupported User Role');
         },
       ),
     ],
@@ -150,17 +143,10 @@ String? _getDashboardPath(String? role) {
 class PlaceholderScreen extends StatelessWidget {
   final String title;
 
-  const PlaceholderScreen({
-    super.key,
-    required this.title,
-  });
+  const PlaceholderScreen({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Text(title),
-      ),
-    );
+    return Scaffold(body: Center(child: Text(title)));
   }
 }

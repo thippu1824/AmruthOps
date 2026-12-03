@@ -1,8 +1,8 @@
-
 import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
 import '../storage/token_storage.dart';
+import '../../features/auth/models/login_response.dart';
 
 class DioClient {
   DioClient._();
@@ -10,6 +10,19 @@ class DioClient {
   static final Dio instance = _createDio();
 
   static void Function()? onSessionExpired;
+  static int _handlerId = 0;
+
+  static int registerSessionExpiredHandler(void Function() handler) {
+    final id = ++_handlerId;
+    onSessionExpired = handler;
+    return id;
+  }
+
+  static void unregisterSessionExpiredHandler(int id, void Function() handler) {
+    if (_handlerId == id && identical(onSessionExpired, handler)) {
+      onSessionExpired = null;
+    }
+  }
 
   static Dio _createDio() {
     final dio = Dio(
@@ -32,10 +45,16 @@ class DioClient {
 }
 
 class AuthInterceptor extends Interceptor {
-  final TokenStorage _tokenStorage = TokenStorage();
+  AuthInterceptor({TokenStorage? tokenStorage, Dio? refreshDio, this.retryDio})
+    : _tokenStorage = tokenStorage ?? TokenStorage(),
+      _refreshDio = refreshDio ?? _newRefreshDio();
 
+  final TokenStorage _tokenStorage;
   // Separate client: refresh requests must not enter this interceptor.
-  final Dio _refreshDio = Dio(
+  final Dio _refreshDio;
+  final Dio? retryDio;
+
+  static Dio _newRefreshDio() => Dio(
     BaseOptions(
       baseUrl: ApiConfig.baseUrl,
       connectTimeout: ApiConfig.connectTimeout,
@@ -51,42 +70,35 @@ class AuthInterceptor extends Interceptor {
   Future<String?>? _refreshFuture;
 
   static const String _retriedKey = 'auth_request_retried';
+  static const String _generationKey = 'auth_session_generation';
 
   bool _isAuthenticationEndpoint(String path) {
-    return path.endsWith('/auth/login') ||
-        path.endsWith('/auth/refresh');
+    return path.endsWith('/auth/login') || path.endsWith('/auth/refresh');
   }
 
   @override
   void onRequest(
-      RequestOptions options,
-      RequestInterceptorHandler handler,
-      ) async {
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     try {
+      options.extra.putIfAbsent(_generationKey, () => _tokenStorage.generation);
       if (!_isAuthenticationEndpoint(options.path)) {
         final accessToken = await _tokenStorage.getAccessToken();
 
         if (accessToken != null && accessToken.isNotEmpty) {
-          options.headers['Authorization'] = 'Bearer $accessToken';
+          final tokenType = await _tokenStorage.getTokenType() ?? 'Bearer';
+          options.headers['Authorization'] = '$tokenType $accessToken';
         }
       }
-
       handler.next(options);
     } catch (e) {
-      handler.reject(
-        DioException(
-          requestOptions: options,
-          error: e,
-        ),
-      );
+      handler.reject(DioException(requestOptions: options, error: e));
     }
   }
 
   @override
-  void onError(
-      DioException err,
-      ErrorInterceptorHandler handler,
-      ) async {
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
     final request = err.requestOptions;
 
     // Only handle 401 responses from protected API requests.
@@ -98,21 +110,46 @@ class AuthInterceptor extends Interceptor {
     }
 
     try {
-      final newAccessToken = await _refreshAccessToken();
+      final requestGeneration = request.extra[_generationKey] as int?;
+      if (requestGeneration != null &&
+          requestGeneration != _tokenStorage.generation) {
+        handler.next(err);
+        return;
+      }
+
+      final storedAccessToken = await _tokenStorage.getAccessToken();
+      final failedToken = request.headers['Authorization'] as String?;
+      final currentHeader = storedAccessToken == null
+          ? null
+          : '${await _tokenStorage.getTokenType() ?? 'Bearer'} $storedAccessToken';
+      final newAccessToken =
+          currentHeader != null && currentHeader != failedToken
+          ? storedAccessToken
+          : await _refreshAccessToken();
 
       if (newAccessToken == null || newAccessToken.isEmpty) {
         handler.next(err);
         return;
       }
 
-      request.headers['Authorization'] = 'Bearer $newAccessToken';
+      if (requestGeneration != null &&
+          requestGeneration != _tokenStorage.generation) {
+        handler.next(err);
+        return;
+      }
+      request.headers['Authorization'] =
+          currentHeader != null && currentHeader != failedToken
+          ? currentHeader
+          : '${await _tokenStorage.getTokenType() ?? 'Bearer'} $newAccessToken';
       request.extra[_retriedKey] = true;
 
-      final response = await DioClient.instance.fetch<dynamic>(request);
+      final response = await (retryDio ?? DioClient.instance).fetch<dynamic>(
+        request,
+      );
 
       handler.resolve(response);
-    } catch (_) {
-      handler.next(err);
+    } catch (retryError) {
+      handler.next(retryError is DioException ? retryError : err);
     }
   }
 
@@ -133,55 +170,91 @@ class AuthInterceptor extends Interceptor {
   }
 
   Future<String?> _performRefresh() async {
+    final generation = _tokenStorage.generation;
+    if (_tokenStorage.isInvalidated) return null;
     try {
       final refreshToken = await _tokenStorage.getRefreshToken();
 
+      if (_tokenStorage.isInvalidated ||
+          _tokenStorage.generation != generation) {
+        return null;
+      }
+
       if (refreshToken == null || refreshToken.isEmpty) {
-        await _tokenStorage.clearSession();
+        await _expireSession(generation);
         return null;
       }
 
       final response = await _refreshDio.post(
         '/auth/refresh',
-        data: {
-          'refreshToken': refreshToken,
-        },
+        data: {'refreshToken': refreshToken},
       );
 
-      final data = response.data as Map<String, dynamic>;
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        await _expireSession(generation);
+        return null;
+      }
+      final loginResponse = LoginResponse.fromJson(data);
+      if (loginResponse.accessToken.isEmpty ||
+          loginResponse.refreshToken.isEmpty ||
+          loginResponse.tokenType.isEmpty ||
+          loginResponse.username.isEmpty ||
+          loginResponse.expiresIn <= 0 ||
+          loginResponse.roles.isEmpty ||
+          loginResponse.roles.any((role) => role.isEmpty)) {
+        await _expireSession(generation);
+        return null;
+      }
 
-      final accessToken = data['accessToken'] as String?;
-      final newRefreshToken = data['refreshToken'] as String?;
-      final tokenType = data['tokenType'] as String?;
-      final username = data['username'] as String?;
-      final roles = data['roles'] as List?;
-
-      if (accessToken == null ||
-          accessToken.isEmpty ||
-          newRefreshToken == null ||
-          newRefreshToken.isEmpty ||
-          tokenType == null ||
-          username == null ||
-          roles == null ||
-          roles.isEmpty) {
-        await _tokenStorage.clearSession();
+      if (_tokenStorage.isInvalidated ||
+          _tokenStorage.generation != generation) {
         return null;
       }
 
       await _tokenStorage.saveSession(
-        accessToken: accessToken,
-        refreshToken: newRefreshToken,
-        username: username,
-        role: roles.first.toString(),
+        accessToken: loginResponse.accessToken,
+        refreshToken: loginResponse.refreshToken,
+        tokenType: loginResponse.tokenType,
+        username: loginResponse.username,
+        role: loginResponse.primaryRole,
+        expiresAtEpochSeconds:
+            DateTime.now().millisecondsSinceEpoch ~/ 1000 +
+            loginResponse.expiresIn,
+        expectedGeneration: generation,
       );
 
-      return accessToken;
-    } catch (_) {
-      await _tokenStorage.clearSession();
-
-      DioClient.onSessionExpired?.call();
-
+      if (_tokenStorage.isInvalidated ||
+          _tokenStorage.generation != generation) {
+        return null;
+      }
+      return loginResponse.accessToken;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401 ||
+          error.response?.statusCode == 403) {
+        await _expireSession(generation);
+      }
+      // Preserve the session for network errors and server failures.
       return null;
+    } on FormatException {
+      await _expireSession(generation);
+      return null;
+    } on TypeError {
+      await _expireSession(generation);
+      return null;
+    } catch (_) {
+      // Secure storage or other transient errors must not destroy credentials.
+      return null;
+    }
+  }
+
+  Future<void> _expireSession(int generation) async {
+    if (_tokenStorage.isInvalidated || _tokenStorage.generation != generation) {
+      return;
+    }
+    await _tokenStorage.clearSession(expectedGeneration: generation);
+    if (_tokenStorage.generation == generation + 1) {
+      DioClient.onSessionExpired?.call();
     }
   }
 }
