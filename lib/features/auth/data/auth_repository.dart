@@ -30,7 +30,8 @@ class AuthRepository {
       refreshToken: loginResponse.refreshToken,
       tokenType: loginResponse.tokenType,
       username: loginResponse.username,
-      role: loginResponse.primaryRole,
+      role: loginResponse.effectiveRole,
+      roles: loginResponse.roles,
       expiresAtEpochSeconds: _expiration(loginResponse.expiresIn),
       expectedGeneration: generation,
     );
@@ -43,13 +44,15 @@ class AuthRepository {
   }
 
   // Restore an existing locally stored session.
-  Future<({String username, String role})?> restoreSession() async {
+  Future<({String username, String role, List<String> roles})?>
+  restoreSession() async {
     if (_tokenStorage.isInvalidated) return null;
     final generation = _tokenStorage.generation;
     final accessToken = await _tokenStorage.getAccessToken();
     final refreshToken = await _tokenStorage.getRefreshToken();
     final username = await _tokenStorage.getUsername();
     final role = await _tokenStorage.getRole();
+    final roles = await _tokenStorage.getRoles();
 
     if (_tokenStorage.generation != generation) return null;
 
@@ -59,8 +62,7 @@ class AuthRepository {
         refreshToken.isEmpty ||
         username == null ||
         username.isEmpty ||
-        role == null ||
-        role.isEmpty) {
+        roles.isEmpty) {
       if (_tokenStorage.generation == generation) {
         await _tokenStorage.clearSession(expectedGeneration: generation);
       }
@@ -78,7 +80,11 @@ class AuthRepository {
       try {
         final refreshed = await refreshSession(expectedGeneration: generation);
         if (generation != _tokenStorage.generation) return null;
-        return (username: refreshed.username, role: refreshed.primaryRole);
+        return (
+          username: refreshed.username,
+          role: refreshed.effectiveRole,
+          roles: refreshed.roles,
+        );
       } on DioException catch (error) {
         if (error.response?.statusCode == 401 ||
             error.response?.statusCode == 403) {
@@ -104,7 +110,12 @@ class AuthRepository {
     if (_tokenStorage.isInvalidated || _tokenStorage.generation != generation) {
       return null;
     }
-    return (username: username, role: role);
+    final activeRole = roles.contains('SUPER_ADMIN')
+        ? 'SUPER_ADMIN'
+        : role != null && roles.contains(role)
+        ? role
+        : roles.first;
+    return (username: username, role: activeRole, roles: roles);
   }
 
   // Refresh access token and save the rotated refresh token.
@@ -135,7 +146,8 @@ class AuthRepository {
       refreshToken: response.refreshToken,
       tokenType: response.tokenType,
       username: response.username,
-      role: response.primaryRole,
+      role: response.effectiveRole,
+      roles: response.roles,
       expiresAtEpochSeconds: _expiration(response.expiresIn),
       expectedGeneration: generation,
     );

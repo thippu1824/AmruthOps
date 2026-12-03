@@ -25,6 +25,11 @@ class AuthState {
   bool get isAuthenticated => status == AuthStatus.authenticated;
   bool get isLoading =>
       status == AuthStatus.loading || status == AuthStatus.initializing;
+
+  bool hasRole(String role) =>
+      roles.isEmpty ? this.role == role : roles.contains(role);
+
+  bool hasAnyRole(Iterable<String> requiredRoles) => requiredRoles.any(hasRole);
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -37,9 +42,18 @@ class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
     void callback() => handleSessionExpired();
-    final handlerId = DioClient.registerSessionExpiredHandler(callback);
+    void rolesCallback(List<String> roles) =>
+        handleSessionRolesRefreshed(roles);
+    final handlerId = DioClient.registerSessionExpiredHandler(
+      callback,
+      onRolesRefreshed: rolesCallback,
+    );
     ref.onDispose(() {
-      DioClient.unregisterSessionExpiredHandler(handlerId, callback);
+      DioClient.unregisterSessionExpiredHandler(
+        handlerId,
+        callback,
+        onRolesRefreshed: rolesCallback,
+      );
     });
 
     return const AuthState();
@@ -60,7 +74,7 @@ class AuthController extends Notifier<AuthState> {
         status: AuthStatus.authenticated,
         username: session.username,
         role: session.role,
-        roles: [session.role],
+        roles: session.roles,
       );
     } catch (_) {
       if (operationId != _operationId) return;
@@ -75,6 +89,19 @@ class AuthController extends Notifier<AuthState> {
     state = const AuthState(
       status: AuthStatus.unauthenticated,
       errorMessage: 'Your session has expired. Please log in again.',
+    );
+  }
+
+  void handleSessionRolesRefreshed(List<String> roles) {
+    if (!state.isAuthenticated || roles.isEmpty) return;
+    final updatedRoles = List<String>.unmodifiable(roles.toSet());
+    state = AuthState(
+      status: AuthStatus.authenticated,
+      username: state.username,
+      role: updatedRoles.contains('SUPER_ADMIN')
+          ? 'SUPER_ADMIN'
+          : updatedRoles.first,
+      roles: updatedRoles,
     );
   }
 
@@ -95,7 +122,7 @@ class AuthController extends Notifier<AuthState> {
       state = AuthState(
         status: AuthStatus.authenticated,
         username: response.username,
-        role: response.primaryRole,
+        role: response.effectiveRole,
         roles: response.roles,
       );
     } on DioException catch (e) {

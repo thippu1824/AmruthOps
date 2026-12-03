@@ -331,6 +331,7 @@ void main() {
       repository.restoreCompleter.complete((
         username: 'old-user',
         role: 'DISPATCHER',
+        roles: ['DISPATCHER'],
       ));
       await restore;
 
@@ -353,6 +354,7 @@ void main() {
         repository.restoreCompleter.complete((
           username: 'old-user',
           role: 'DISPATCHER',
+          roles: ['DISPATCHER'],
         ));
         await restore;
 
@@ -508,6 +510,7 @@ class MemoryTokenStorage extends TokenStorage {
   String? refreshToken;
   String? username;
   String? role;
+  List<String>? roles;
   int? expiresAt;
   int clearCount = 0;
   int _generation = 0;
@@ -551,6 +554,9 @@ class MemoryTokenStorage extends TokenStorage {
   @override
   Future<String?> getRole() async => role;
   @override
+  Future<List<String>> getRoles() async =>
+      roles ?? (role == null ? const [] : [role!]);
+  @override
   Future<String?> getTokenType() async => 'Bearer';
   @override
   Future<int?> getExpiresAt() async => expiresAt;
@@ -562,6 +568,7 @@ class MemoryTokenStorage extends TokenStorage {
     String tokenType = 'Bearer',
     required String username,
     required String role,
+    List<String>? roles,
     int? expiresAtEpochSeconds,
     int? expectedGeneration,
   }) async {
@@ -571,6 +578,7 @@ class MemoryTokenStorage extends TokenStorage {
     this.refreshToken = refreshToken;
     this.username = username;
     this.role = role;
+    this.roles = roles ?? [role];
     expiresAt = expiresAtEpochSeconds;
     savedSessions.add((
       accessToken: accessToken,
@@ -593,6 +601,7 @@ class MemoryTokenStorage extends TokenStorage {
     refreshToken = null;
     username = null;
     role = null;
+    roles = null;
     expiresAt = null;
   }
 }
@@ -614,12 +623,13 @@ class FunctionAdapter implements HttpClientAdapter {
 }
 
 class DelayedAuthRepository extends AuthRepository {
-  final Completer<({String username, String role})?> restoreCompleter =
-      Completer<({String username, String role})?>();
+  final Completer<({String username, String role, List<String> roles})?>
+  restoreCompleter =
+      Completer<({String username, String role, List<String> roles})?>();
 
   @override
-  Future<({String username, String role})?> restoreSession() =>
-      restoreCompleter.future;
+  Future<({String username, String role, List<String> roles})?>
+  restoreSession() => restoreCompleter.future;
 
   @override
   Future<LoginResponse> login({

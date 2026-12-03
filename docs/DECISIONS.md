@@ -2,6 +2,14 @@
 
 Decisions are recorded with their date and rationale. Update this log when a new architectural or business decision is approved; do not use it to silently turn assumptions into requirements.
 
+## 2026-12-04 — Multi-role identity and Phase 3 scope
+
+- Preserve every role returned by login and refresh in application state and the secure session record. For legacy stored sessions with only one role, continue restoring that role as a singleton set.
+- Authorization and navigation use role membership rather than relying only on the first role. If `SUPER_ADMIN` is among a user's roles, Super Admin access and landing priority apply, including after application restart. Keep the existing `role` value as a compatibility/preferred-role field.
+- Phase 3 does not assign users to plants and adds no user-to-plant table, API, or new plant-scope enforcement. The approved many-to-many general plant-access model remains a future backend concern; date-wise Supervisor workforce assignment remains separate.
+- User administration uses the verified backend DTOs and routes. No backend code or dependencies are added.
+- Phase 3 implementation is not marked complete until required automated test verification is performed; tests were not run in this task at the user's direction.
+
 ## 2026-12-03 — Project architecture
 
 - Use Flutter/Dart with Riverpod 3 for state, Dio for HTTP, GoRouter for navigation, and `flutter_secure_storage` for local session data. This is the selected project architecture and is already used by authentication.

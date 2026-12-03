@@ -18,7 +18,10 @@ class AuthenticatedAppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
-    final workspace = RoleWorkspace.fromRole(authState.role);
+    final workspace = RoleWorkspace.fromRoles(
+      authState.roles,
+      preferredRole: authState.role,
+    );
     final currentPath = GoRouterState.of(context).uri.path;
     final selectedDestination = workspace.navigationDestinations.indexWhere(
       (destination) =>

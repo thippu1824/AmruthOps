@@ -10,17 +10,29 @@ class DioClient {
   static final Dio instance = _createDio();
 
   static void Function()? onSessionExpired;
+  static void Function(List<String> roles)? onSessionRolesRefreshed;
   static int _handlerId = 0;
 
-  static int registerSessionExpiredHandler(void Function() handler) {
+  static int registerSessionExpiredHandler(
+    void Function() handler, {
+    void Function(List<String> roles)? onRolesRefreshed,
+  }) {
     final id = ++_handlerId;
     onSessionExpired = handler;
+    onSessionRolesRefreshed = onRolesRefreshed;
     return id;
   }
 
-  static void unregisterSessionExpiredHandler(int id, void Function() handler) {
+  static void unregisterSessionExpiredHandler(
+    int id,
+    void Function() handler, {
+    void Function(List<String> roles)? onRolesRefreshed,
+  }) {
     if (_handlerId == id && identical(onSessionExpired, handler)) {
       onSessionExpired = null;
+      if (identical(onSessionRolesRefreshed, onRolesRefreshed)) {
+        onSessionRolesRefreshed = null;
+      }
     }
   }
 
@@ -217,7 +229,8 @@ class AuthInterceptor extends Interceptor {
         refreshToken: loginResponse.refreshToken,
         tokenType: loginResponse.tokenType,
         username: loginResponse.username,
-        role: loginResponse.primaryRole,
+        role: loginResponse.effectiveRole,
+        roles: loginResponse.roles,
         expiresAtEpochSeconds:
             DateTime.now().millisecondsSinceEpoch ~/ 1000 +
             loginResponse.expiresIn,
@@ -228,6 +241,7 @@ class AuthInterceptor extends Interceptor {
           _tokenStorage.generation != generation) {
         return null;
       }
+      DioClient.onSessionRolesRefreshed?.call(loginResponse.roles);
       return loginResponse.accessToken;
     } on DioException catch (error) {
       if (error.response?.statusCode == 401 ||

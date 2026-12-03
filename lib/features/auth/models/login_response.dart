@@ -27,4 +27,9 @@ class LoginResponse {
   }
 
   String get primaryRole => roles.first;
+
+  /// Prefer Super Admin when a user has multiple roles. The remaining roles
+  /// continue to grant access to their own destinations.
+  String get effectiveRole =>
+      roles.contains('SUPER_ADMIN') ? 'SUPER_ADMIN' : primaryRole;
 }

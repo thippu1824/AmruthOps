@@ -2,7 +2,7 @@
 
 **Purpose:** This document is the persistent source of truth for implementing the AmruthOps Flutter application phase by phase without breaking completed work.
 
-**Last reviewed:** 2026-12-03  
+**Last reviewed:** 2026-12-04<br>
 **Frontend:** Flutter / Dart, Android first  
 **Backend:** Java 21, Spring Boot 3.5, PostgreSQL, Flyway, JWT, Cloudflare R2  
 **Flutter architecture already selected:** Riverpod 3, Dio, GoRouter, flutter_secure_storage, feature-based structure  
@@ -45,9 +45,9 @@ These are visual references. Exact values shown in the image are illustrative an
 
 ## 2. Existing Flutter implementation — known baseline
 
-AmruthOps now includes completed Phase 0 documentation, the Phase 1 design system/authenticated shell, and Phase 2 Plant Management. The Flutter implementation uses Riverpod 3, Dio, GoRouter, `flutter_secure_storage`, a feature-based structure, and `package:material_ui/material_ui.dart` imports.
+AmruthOps includes completed Phase 0 documentation, the Phase 1 design system/authenticated shell, Phase 2 Plant Management, and Phase 3 User and Role Management implementation. Phase 3 validation is pending automated tests, which were not run by instruction. The Flutter implementation uses Riverpod 3, Dio, GoRouter, `flutter_secure_storage`, a feature-based structure, and `package:material_ui/material_ui.dart` imports.
 
-Authentication remains the protected baseline: login/refresh, secure session restoration, token rotation, coordinated one-time 401 retry, session-expiry handling, logout, legacy secure-storage migration, and logout/restoration race protection. Phase 2 did not modify authentication, token storage, login UI, or backend code.
+Authentication preserves login/refresh, secure session restoration, token rotation, coordinated one-time 401 retry, session-expiry handling, logout, legacy secure-storage migration, and logout/restoration race protection. Login, refresh and restoration now preserve the complete assigned role set; `SUPER_ADMIN` membership grants Super Admin route access and landing priority even when it is not the first role. The login UI and backend remain unchanged.
 
 ### Current Flutter structure
 ```text
@@ -58,6 +58,7 @@ lib/
     auth/                # login and session management
     dashboard/           # authenticated shell and role landing
     plants/              # models, API/repository, providers, screens
+    users/               # models, API/repository, providers, administration screens
   shared/widgets/        # reusable design-system components
 test/
   auth_flow_test.dart
@@ -67,7 +68,7 @@ test/
   features/plants/       # API, repository and widget tests
 ```
 
-The plant feature uses the existing Dio client and Riverpod providers. Only primary-role `SUPER_ADMIN` users can access its routes in Phase 2. Multi-role authorization surviving session restoration is required in Phase 3. No product, user administration, dashboard KPI, workforce, production planning/reporting, review, or analytics UI has been implemented. Automated tests and analysis are recorded in `docs/PROJECT_STATUS.md`.
+Plant and user management use the existing Dio client and Riverpod providers. Their routes require `SUPER_ADMIN` membership. Phase 3 provides server-side user search, role/status filters and pagination; create, details, display-name edit, multi-role assignment, status management and admin password reset. No product, dashboard KPI, workforce, production planning/reporting, review, or analytics UI has been implemented. Verification is recorded in `docs/PROJECT_STATUS.md`.
 ### Critical rules
 - Do not rewrite working authentication.
 - Do not change the login UI while implementing unrelated features.
@@ -250,7 +251,7 @@ Each phase must be completed, tested, reviewed and committed before the next pha
 
 ### Phase 1 â€” Design system and authenticated app shell
 **UI foundation, no new business APIs.**
-- **Current status: COMPLETE.** Central design tokens, reusable UI components, responsive shared authenticated shell and role-specific temporary landing content are implemented. The four existing role routes and auth redirects are preserved. Only each role's functional Home destination is shown until modules exist. `flutter analyze` passes and all 23 tests pass.
+- **Current status: COMPLETE.** Central design tokens, reusable UI components, responsive shared authenticated shell and role-specific temporary landing content are implemented. The four existing role routes and auth redirects are preserved. At Phase 1 completion, each role showed its functional Home destination; Phase 2 adds Plants navigation only for SUPER_ADMIN. `flutter analyze` passes and all 23 tests pass.
 - Create reusable color, typography, spacing, radius, elevation and component tokens.
 - Create reusable primary/secondary buttons, cards, status chips, form fields, loading/empty/error states and confirmation dialogs.
 - Build authenticated navigation shell with role-aware menu destinations.
@@ -269,6 +270,7 @@ Connect the verified `/api/plants` operations below. Show no physical delete act
 **Acceptance:** CRUD/status actions work against backend; paginated lists/search are correct; validation, loading, empty, error, and confirmation states are covered; only SUPER_ADMIN can access plant routes.
 
 ### Phase 3 — User and role management (Super Admin)
+**Implementation status: DELIVERED; automated test verification pending.** Flutter code and documentation are updated, and `flutter analyze` passes. The user directed that no tests be added or run, so this phase is not marked complete under the project phase gate.
 Screens:
 - User list/search/filter by role and active state.
 - User detail/create/edit.
@@ -277,11 +279,13 @@ Screens:
 - Reset password with confirmation.
 - Role-specific access and clear status.
 
-Connect `/api/users` routes above. Inspect actual DTOs before building fields; do not assume user schema.
+Implemented using verified `/api/users` routes and DTOs. Do not add user-to-plant assignment or plant-scope enforcement in this phase.
 
-**Acceptance:** User actions work; last-active-admin and backend validation errors are displayed gracefully.
+**Acceptance:** User actions use backend data; last-active-admin and validation errors are displayed gracefully. Automated verification remains outstanding.
 
-**Required authorization work:** Support users with multiple assigned roles, including `SUPER_ADMIN`, and preserve those roles during secure session restoration so Super Admin access survives application restart. Implement general user-to-plant access as many-to-many authorization, separately from date-wise Supervisor operational assignments. Backend plant authorization remains authoritative; Super Admin retains global access.
+**Required authorization work:** Implemented. All login/refresh roles are saved in the secure session record and restored after restart. Authorization and navigation check role membership; Super Admin has priority when present anywhere in the set.
+
+**Scope boundary:** General user-to-plant access assignment is not part of Phase 3. The previously recorded many-to-many authorization relationship remains a future architecture requirement; no access table/API or extra plant enforcement is added here. Date-wise Supervisor assignments remain a separate future Workforce Management concept.
 
 ### Phase 4 — Product management (Super Admin)
 Screens:
@@ -480,6 +484,6 @@ Before and after every phase:
 
 ## 8. Current next action
 
-**Phases 0, 1, and 2 are complete. Phase 3 — User and Role Management — is next, only after explicit user approval.**
+**Phases 0, 1, and 2 are complete. Phase 3 implementation is delivered; its automated test verification is pending under the user's instruction not to run tests. Phase 4 — Product Management — must not begin without explicit user approval.**
 
-Plant management is implemented and validated. Do not begin Phase 3 automatically. Multi-role authorization and its persistence through session restoration are explicit Phase 3 requirements; they were not added in Phase 2.
+Plant management is implemented and validated. User management and multi-role session support are implemented; do not mark Phase 3 complete until its phase gate is satisfied. General user-to-plant assignments are not part of Phase 3.

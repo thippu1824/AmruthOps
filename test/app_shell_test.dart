@@ -148,8 +148,10 @@ class _ShellAuthRepository extends AuthRepository {
   int logoutCount = 0;
 
   @override
-  Future<({String username, String role})?> restoreSession() async =>
-      role == null ? null : (username: 'Test Operator', role: role!);
+  Future<({String username, String role, List<String> roles})?>
+  restoreSession() async => role == null
+      ? null
+      : (username: 'Test Operator', role: role!, roles: [role!]);
 
   @override
   Future<void> logout() async {

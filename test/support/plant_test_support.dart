@@ -224,8 +224,10 @@ class PlantTestAuthRepository extends AuthRepository {
   final String? role;
 
   @override
-  Future<({String username, String role})?> restoreSession() async =>
-      role == null ? null : (username: 'Test Admin', role: role!);
+  Future<({String username, String role, List<String> roles})?>
+  restoreSession() async => role == null
+      ? null
+      : (username: 'Test Admin', role: role!, roles: [role!]);
 
   @override
   Future<void> logout() async {}

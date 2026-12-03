@@ -27,6 +27,7 @@ void main() {
 
 class PendingSessionRepository extends AuthRepository {
   @override
-  Future<({String username, String role})?> restoreSession() =>
-      Completer<({String username, String role})?>().future;
+  Future<({String username, String role, List<String> roles})?>
+  restoreSession() =>
+      Completer<({String username, String role, List<String> roles})?>().future;
 }

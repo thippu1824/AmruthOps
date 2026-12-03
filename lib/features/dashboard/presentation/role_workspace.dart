@@ -40,6 +40,11 @@ class RoleWorkspace {
         route: '/super-admin/plants',
         icon: Icons.factory_outlined,
       ),
+      (
+        label: 'Users',
+        route: '/super-admin/users',
+        icon: Icons.people_outline_rounded,
+      ),
     ],
   );
 
@@ -114,6 +119,51 @@ class RoleWorkspace {
     'SUPERVISOR' => supervisor,
     _ => unsupported,
   };
+
+  static RoleWorkspace fromRoles(
+    Iterable<String> roles, {
+    String? preferredRole,
+  }) {
+    final assigned = roles.toSet();
+    const knownRoles = [
+      'SUPER_ADMIN',
+      'DISPATCHER',
+      'PLANT_COORDINATOR',
+      'SUPERVISOR',
+    ];
+    final recognizedRoles = knownRoles
+        .where(assigned.contains)
+        .toList(growable: false);
+    if (recognizedRoles.isEmpty) return unsupported;
+
+    final selectedRole = assigned.contains('SUPER_ADMIN')
+        ? 'SUPER_ADMIN'
+        : preferredRole != null && recognizedRoles.contains(preferredRole)
+        ? preferredRole
+        : recognizedRoles.first;
+    final primaryWorkspace = fromRole(selectedRole);
+    final destinations = <String, RoleNavigationDestination>{};
+    for (final role in recognizedRoles) {
+      for (final destination in fromRole(role).navigationDestinations) {
+        destinations.putIfAbsent(destination.route, () => destination);
+      }
+    }
+
+    final roleLabel = assigned.contains('SUPER_ADMIN')
+        ? primaryWorkspace.roleLabel
+        : recognizedRoles.map((role) => fromRole(role).roleLabel).join(' · ');
+
+    return RoleWorkspace(
+      role: primaryWorkspace.role,
+      roleLabel: roleLabel,
+      navigationLabel: primaryWorkspace.navigationLabel,
+      title: primaryWorkspace.title,
+      description: primaryWorkspace.description,
+      icon: primaryWorkspace.icon,
+      route: primaryWorkspace.route,
+      navigationDestinations: destinations.values.toList(growable: false),
+    );
+  }
 }
 
 typedef RoleNavigationDestination = ({

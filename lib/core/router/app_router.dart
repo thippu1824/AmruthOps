@@ -9,6 +9,9 @@ import '../../features/dashboard/presentation/role_landing_screen.dart';
 import '../../features/plants/presentation/plant_details_screen.dart';
 import '../../features/plants/presentation/plant_directory_screen.dart';
 import '../../features/plants/presentation/plant_form_screen.dart';
+import '../../features/users/presentation/user_details_screen.dart';
+import '../../features/users/presentation/user_directory_screen.dart';
+import '../../features/users/presentation/user_form_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() {
@@ -46,20 +49,34 @@ final routerProvider = Provider<GoRouter>((ref) {
         return currentPath == '/login' ? null : '/login';
       }
 
-      final dashboardPath = _getDashboardPath(authState.role);
+      final dashboardPath = _getDashboardPath(
+        authState.roles,
+        preferredRole: authState.role,
+      );
 
       if (dashboardPath == null) {
         return currentPath == '/unsupported-role' ? null : '/unsupported-role';
       }
 
       if (currentPath.startsWith('/super-admin/plants')) {
-        if (authState.role != 'SUPER_ADMIN') return dashboardPath;
+        if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
         if (!_isDeclaredPlantPath(currentPath)) return '/super-admin/plants';
+        return null;
+      }
+
+      if (currentPath.startsWith('/super-admin/users')) {
+        if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
+        if (!_isDeclaredUserPath(currentPath)) return '/super-admin/users';
         return null;
       }
 
       if (currentPath == '/login' || currentPath == '/') {
         return dashboardPath;
+      }
+
+      final requiredRole = _roleForDashboardPath(currentPath);
+      if (requiredRole != null && authState.hasRole(requiredRole)) {
+        return null;
       }
 
       if (currentPath != dashboardPath) {
@@ -124,6 +141,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       GoRoute(
+        path: '/super-admin/users',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(child: UserDirectoryScreen());
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/users/new',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(child: UserFormScreen());
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/users/:id/edit',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return AuthenticatedAppShell(child: UserFormScreen(userId: id));
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/users/:id',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return AuthenticatedAppShell(child: UserDetailsScreen(userId: id));
+        },
+      ),
+
+      GoRoute(
         path: '/dispatcher',
         builder: (context, state) {
           return const AuthenticatedAppShell(child: RoleLandingScreen());
@@ -166,7 +213,35 @@ bool _isDeclaredPlantPath(String path) =>
     path == '/super-admin/plants/new' ||
     RegExp(r'^/super-admin/plants/\d+(/edit)?$').hasMatch(path);
 
-String? _getDashboardPath(String? role) {
+bool _isDeclaredUserPath(String path) =>
+    path == '/super-admin/users' ||
+    path == '/super-admin/users/new' ||
+    RegExp(r'^/super-admin/users/\d+(/edit)?$').hasMatch(path);
+
+String? _getDashboardPath(List<String> roles, {String? preferredRole}) {
+  final assignedRoles = roles.toSet();
+  if (assignedRoles.contains('SUPER_ADMIN')) return '/super-admin';
+  final preferredPath = _dashboardPathForRole(preferredRole);
+  if (preferredPath != null && assignedRoles.contains(preferredRole)) {
+    return preferredPath;
+  }
+  for (final role in const ['DISPATCHER', 'PLANT_COORDINATOR', 'SUPERVISOR']) {
+    if (!assignedRoles.contains(role)) continue;
+    final path = _dashboardPathForRole(role);
+    if (path != null) return path;
+  }
+  return null;
+}
+
+String? _roleForDashboardPath(String path) => switch (path) {
+  '/super-admin' => 'SUPER_ADMIN',
+  '/dispatcher' => 'DISPATCHER',
+  '/plant-coordinator' => 'PLANT_COORDINATOR',
+  '/supervisor' => 'SUPERVISOR',
+  _ => null,
+};
+
+String? _dashboardPathForRole(String? role) {
   switch (role) {
     case 'SUPER_ADMIN':
       return '/super-admin';

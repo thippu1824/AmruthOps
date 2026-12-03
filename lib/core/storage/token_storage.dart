@@ -71,6 +71,7 @@ class TokenStorage {
     String tokenType = 'Bearer',
     required String username,
     required String role,
+    List<String>? roles,
     int? expiresAtEpochSeconds,
     int? expectedGeneration,
   }) async {
@@ -89,6 +90,7 @@ class TokenStorage {
           'tokenType': tokenType,
           'username': username,
           'role': role,
+          'roles': roles ?? [role],
           'expiresAt': expiresAtEpochSeconds,
         }),
       );
@@ -148,6 +150,25 @@ class TokenStorage {
       (await _readSession())?['username'] as String?;
 
   Future<String?> getRole() async => (await _readSession())?['role'] as String?;
+
+  Future<List<String>> getRoles() async {
+    final session = await _readSession();
+    final storedRoles = session?['roles'];
+    if (storedRoles is List) {
+      final roles = storedRoles
+          .whereType<String>()
+          .where((role) => role.trim().isNotEmpty)
+          .toSet()
+          .toList(growable: false);
+      if (roles.isNotEmpty) return roles;
+    }
+
+    // Existing session records and legacy individual keys contain one role.
+    final legacyRole = session?['role'];
+    return legacyRole is String && legacyRole.trim().isNotEmpty
+        ? [legacyRole]
+        : const [];
+  }
 
   Future<int?> getExpiresAt() async =>
       (await _readSession())?['expiresAt'] as int?;
