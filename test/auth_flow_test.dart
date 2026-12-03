@@ -226,6 +226,27 @@ void main() {
       },
     );
 
+    test(
+      'active restore read returns no credentials after logout begins',
+      () async {
+        final backend = InMemoryTokenStorageDriver()
+          ..values.addAll(_legacyValues());
+        final storage = TokenStorage(storage: backend);
+        storage.beginNewSession();
+        backend.pauseRead();
+
+        final accessToken = storage.getAccessToken();
+        await backend.readStarted.future;
+        final logout = storage.clearSession();
+        backend.allowRead.complete();
+
+        expect(await accessToken, isNull);
+        await logout;
+        expect(backend.readCount, 1);
+        expect(backend.values, isEmpty);
+      },
+    );
+
     test('new login immediately after logout saves after deletion', () async {
       final backend = InMemoryTokenStorageDriver()
         ..values.addAll(_legacyValues());
@@ -447,15 +468,24 @@ class InMemoryTokenStorageDriver implements TokenStorageDriver {
   final Map<String, String> values = {};
   int readCount = 0;
   bool _pauseDeletion = false;
+  bool _pauseRead = false;
   final Completer<void> deleteStarted = Completer<void>();
   final Completer<void> allowDeletion = Completer<void>();
+  final Completer<void> readStarted = Completer<void>();
+  final Completer<void> allowRead = Completer<void>();
 
   void pauseDeletion() => _pauseDeletion = true;
+  void pauseRead() => _pauseRead = true;
 
   @override
   Future<String?> read({required String key}) async {
     readCount++;
-    return values[key];
+    final value = values[key];
+    if (_pauseRead && key == 'auth_session' && !readStarted.isCompleted) {
+      readStarted.complete();
+      await allowRead.future;
+    }
+    return value;
   }
 
   @override

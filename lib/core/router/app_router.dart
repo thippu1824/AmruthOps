@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/dashboard/presentation/authenticated_app_shell.dart';
+import '../../features/dashboard/presentation/role_landing_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() {
@@ -78,28 +80,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/super-admin',
         builder: (context, state) {
-          return const PlaceholderScreen(title: 'Super Admin Dashboard');
+          return const AuthenticatedAppShell(child: RoleLandingScreen());
         },
       ),
 
       GoRoute(
         path: '/dispatcher',
         builder: (context, state) {
-          return const PlaceholderScreen(title: 'Dispatcher Dashboard');
+          return const AuthenticatedAppShell(child: RoleLandingScreen());
         },
       ),
 
       GoRoute(
         path: '/plant-coordinator',
         builder: (context, state) {
-          return const PlaceholderScreen(title: 'Plant Coordinator Dashboard');
+          return const AuthenticatedAppShell(child: RoleLandingScreen());
         },
       ),
 
       GoRoute(
         path: '/supervisor',
         builder: (context, state) {
-          return const PlaceholderScreen(title: 'Supervisor Dashboard');
+          return const AuthenticatedAppShell(child: RoleLandingScreen());
         },
       ),
 

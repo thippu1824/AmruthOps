@@ -101,6 +101,7 @@ class TokenStorage {
       if (_invalidated) return null;
 
       final session = await _storage.read(key: _sessionKey);
+      if (_invalidated) return null;
       if (session != null) {
         try {
           final decoded = jsonDecode(session);
@@ -112,9 +113,13 @@ class TokenStorage {
 
       // Migrate sessions written by earlier app versions.
       final accessToken = await _storage.read(key: _accessTokenKey);
+      if (_invalidated) return null;
       final refreshToken = await _storage.read(key: _refreshTokenKey);
+      if (_invalidated) return null;
       final username = await _storage.read(key: _usernameKey);
+      if (_invalidated) return null;
       final role = await _storage.read(key: _roleKey);
+      if (_invalidated) return null;
       if (accessToken == null &&
           refreshToken == null &&
           username == null &&

@@ -30,3 +30,9 @@ The available Git history contains only `first commit`, so no established commit
 ## Security & Configuration
 
 Do not commit credentials, access tokens, or production secrets. Keep API endpoint settings in `lib/core/config/api_config.dart` and sensitive token handling in `lib/core/storage/token_storage.dart`; use environment-specific configuration for deployment values.
+
+## Required Project Memory Workflow
+
+Before implementing any task, read `docs/PROJECT_STATUS.md`, `docs/IMPLEMENTATION_ROADMAP.md`, `docs/API_CONTRACT.md`, and `docs/DECISIONS.md`, then inspect `git status` and the relevant diff. Treat existing uncommitted files as user work: do not overwrite, revert, or include unrelated changes. Confirm the active phase and keep work within its approved scope.
+
+At the end of each completed phase, update `docs/PROJECT_STATUS.md` and `docs/IMPLEMENTATION_ROADMAP.md`; record new architectural or business decisions in `docs/DECISIONS.md`; update `docs/API_CONTRACT.md` only when verified API details change. Do not mark a phase complete until implementation is complete, `flutter analyze` passes, relevant automated tests pass, and the required project documents are current. Never infer undocumented API behavior. Preserve existing authentication behavior and `material_ui` imports unless the user explicitly approves a change.
