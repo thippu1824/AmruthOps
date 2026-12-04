@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,9 @@ import '../../features/users/presentation/user_form_screen.dart';
 import '../../features/products/presentation/product_details_screen.dart';
 import '../../features/products/presentation/product_directory_screen.dart';
 import '../../features/products/presentation/product_form_screen.dart';
+import '../../features/workers/presentation/worker_details_screen.dart';
+import '../../features/workers/presentation/worker_directory_screen.dart';
+import '../../features/workers/presentation/worker_form_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() {
@@ -58,21 +62,30 @@ final routerProvider = Provider<GoRouter>((ref) {
       );
 
       if (dashboardPath == null) {
-        return currentPath == '/unsupported-role' ? null : '/unsupported-role';
+        return currentPath == '/unsupported-role'
+            ? null
+            : '/unsupported-role';
       }
 
+      // Plant management: Super Admin only.
       if (currentPath.startsWith('/super-admin/plants')) {
         if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
-        if (!_isDeclaredPlantPath(currentPath)) return '/super-admin/plants';
+        if (!_isDeclaredPlantPath(currentPath)) {
+          return '/super-admin/plants';
+        }
         return null;
       }
 
+      // User management: Super Admin only.
       if (currentPath.startsWith('/super-admin/users')) {
         if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
-        if (!_isDeclaredUserPath(currentPath)) return '/super-admin/users';
+        if (!_isDeclaredUserPath(currentPath)) {
+          return '/super-admin/users';
+        }
         return null;
       }
 
+      // Product management: Super Admin only.
       if (currentPath.startsWith('/super-admin/products')) {
         if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
         if (!_isDeclaredProductPath(currentPath)) {
@@ -81,11 +94,27 @@ final routerProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
+      // Worker management: Super Admin and Plant Coordinator.
+      if (currentPath.startsWith('/workers')) {
+        final canManageWorkers =
+            authState.hasRole('SUPER_ADMIN') ||
+                authState.hasRole('PLANT_COORDINATOR');
+
+        if (!canManageWorkers) return dashboardPath;
+
+        if (!_isDeclaredWorkerPath(currentPath)) {
+          return '/workers';
+        }
+
+        return null;
+      }
+
       if (currentPath == '/login' || currentPath == '/') {
         return dashboardPath;
       }
 
       final requiredRole = _roleForDashboardPath(currentPath);
+
       if (requiredRole != null && authState.hasRole(requiredRole)) {
         return null;
       }
@@ -117,21 +146,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/super-admin',
         builder: (context, state) {
-          return const AuthenticatedAppShell(child: RoleLandingScreen());
+          return const AuthenticatedAppShell(
+            child: RoleLandingScreen(),
+          );
         },
       ),
 
+      // Plant management.
       GoRoute(
         path: '/super-admin/plants',
         builder: (context, state) {
-          return const AuthenticatedAppShell(child: PlantDirectoryScreen());
+          return const AuthenticatedAppShell(
+            child: PlantDirectoryScreen(),
+          );
         },
       ),
 
       GoRoute(
         path: '/super-admin/plants/new',
         builder: (context, state) {
-          return const AuthenticatedAppShell(child: PlantFormScreen());
+          return const AuthenticatedAppShell(
+            child: PlantFormScreen(),
+          );
         },
       ),
 
@@ -139,7 +175,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/plants/:id/edit',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
-          return AuthenticatedAppShell(child: PlantFormScreen(plantId: id));
+          return AuthenticatedAppShell(
+            child: PlantFormScreen(plantId: id),
+          );
         },
       ),
 
@@ -147,21 +185,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/plants/:id',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
-          return AuthenticatedAppShell(child: PlantDetailsScreen(plantId: id));
+          return AuthenticatedAppShell(
+            child: PlantDetailsScreen(plantId: id),
+          );
         },
       ),
 
+      // User management.
       GoRoute(
         path: '/super-admin/users',
         builder: (context, state) {
-          return const AuthenticatedAppShell(child: UserDirectoryScreen());
+          return const AuthenticatedAppShell(
+            child: UserDirectoryScreen(),
+          );
         },
       ),
 
       GoRoute(
         path: '/super-admin/users/new',
         builder: (context, state) {
-          return const AuthenticatedAppShell(child: UserFormScreen());
+          return const AuthenticatedAppShell(
+            child: UserFormScreen(),
+          );
         },
       ),
 
@@ -169,7 +214,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/users/:id/edit',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
-          return AuthenticatedAppShell(child: UserFormScreen(userId: id));
+          return AuthenticatedAppShell(
+            child: UserFormScreen(userId: id),
+          );
         },
       ),
 
@@ -177,67 +224,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/users/:id',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
-          return AuthenticatedAppShell(child: UserDetailsScreen(userId: id));
-        },
-      ),
-
-      GoRoute(
-        path: '/dispatcher',
-        builder: (context, state) {
-          return const AuthenticatedAppShell(child: RoleLandingScreen());
-        },
-      ),
-
-      GoRoute(
-        path: '/plant-coordinator',
-        builder: (context, state) {
-          return const AuthenticatedAppShell(child: RoleLandingScreen());
-        },
-      ),
-
-      GoRoute(
-        path: '/supervisor',
-        builder: (context, state) {
-          return const AuthenticatedAppShell(child: RoleLandingScreen());
-        },
-      ),
-
-      GoRoute(
-        path: '/unsupported-role',
-        builder: (context, state) {
-          return const PlaceholderScreen(title: 'Unsupported User Role');
-        },
-      ),
-
-      GoRoute(
-        path: '/super-admin/products',
-        builder: (context, state) {
-          return const AuthenticatedAppShell(
-            child: ProductDirectoryScreen(),
-          );
-        },
-      ),
-
-      GoRoute(
-        path: '/super-admin/products/new',
-        builder: (context, state) {
-          return const AuthenticatedAppShell(
-            child: ProductFormScreen(),
-          );
-        },
-      ),
-
-      GoRoute(
-        path: '/super-admin/products/:id/edit',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
           return AuthenticatedAppShell(
-            child: ProductFormScreen(productId: id),
+            child: UserDetailsScreen(userId: id),
           );
         },
       ),
 
+      // Product management.
       GoRoute(
         path: '/super-admin/products',
         builder: (context, state) {
@@ -260,7 +253,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/products/:id/edit',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
-
           return AuthenticatedAppShell(
             child: ProductFormScreen(productId: id),
           );
@@ -271,9 +263,83 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/products/:id',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
-
           return AuthenticatedAppShell(
             child: ProductDetailsScreen(productId: id),
+          );
+        },
+      ),
+
+      // Worker management: Super Admin and Plant Coordinator.
+      GoRoute(
+        path: '/workers',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: WorkerDirectoryScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/workers/new',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: WorkerFormScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/workers/:id/edit',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return AuthenticatedAppShell(
+            child: WorkerFormScreen(workerId: id),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/workers/:id',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return AuthenticatedAppShell(
+            child: WorkerDetailsScreen(workerId: id),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/dispatcher',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: RoleLandingScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/plant-coordinator',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: RoleLandingScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/supervisor',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: RoleLandingScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/unsupported-role',
+        builder: (context, state) {
+          return const PlaceholderScreen(
+            title: 'Unsupported User Role',
           );
         },
       ),
@@ -290,31 +356,49 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 bool _isDeclaredPlantPath(String path) =>
     path == '/super-admin/plants' ||
-    path == '/super-admin/plants/new' ||
-    RegExp(r'^/super-admin/plants/\d+(/edit)?$').hasMatch(path);
+        path == '/super-admin/plants/new' ||
+        RegExp(r'^/super-admin/plants/\d+(/edit)?$').hasMatch(path);
 
 bool _isDeclaredUserPath(String path) =>
     path == '/super-admin/users' ||
-    path == '/super-admin/users/new' ||
-    RegExp(r'^/super-admin/users/\d+(/edit)?$').hasMatch(path);
+        path == '/super-admin/users/new' ||
+        RegExp(r'^/super-admin/users/\d+(/edit)?$').hasMatch(path);
 
 bool _isDeclaredProductPath(String path) =>
     path == '/super-admin/products' ||
-    path == '/super-admin/products/new' ||
-    RegExp(r'^/super-admin/products/\d+(/edit)?$').hasMatch(path);
+        path == '/super-admin/products/new' ||
+        RegExp(r'^/super-admin/products/\d+(/edit)?$').hasMatch(path);
 
-String? _getDashboardPath(List<String> roles, {String? preferredRole}) {
+bool _isDeclaredWorkerPath(String path) =>
+    path == '/workers' ||
+        path == '/workers/new' ||
+        RegExp(r'^/workers/\d+(/edit)?$').hasMatch(path);
+
+String? _getDashboardPath(
+    List<String> roles, {
+      String? preferredRole,
+    }) {
   final assignedRoles = roles.toSet();
+
   if (assignedRoles.contains('SUPER_ADMIN')) return '/super-admin';
+
   final preferredPath = _dashboardPathForRole(preferredRole);
+
   if (preferredPath != null && assignedRoles.contains(preferredRole)) {
     return preferredPath;
   }
-  for (final role in const ['DISPATCHER', 'PLANT_COORDINATOR', 'SUPERVISOR']) {
+
+  for (final role in const [
+    'DISPATCHER',
+    'PLANT_COORDINATOR',
+    'SUPERVISOR',
+  ]) {
     if (!assignedRoles.contains(role)) continue;
+
     final path = _dashboardPathForRole(role);
     if (path != null) return path;
   }
+
   return null;
 }
 
@@ -353,6 +437,8 @@ class PlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: Center(child: Text(title)));
+    return Scaffold(
+      body: Center(child: Text(title)),
+    );
   }
 }

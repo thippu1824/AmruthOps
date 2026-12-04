@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 
 class RoleWorkspace {
@@ -50,6 +51,11 @@ class RoleWorkspace {
       route: '/super-admin/products',
       icon: Icons.inventory_2_outlined,
       ),
+      (
+      label: 'Workers',
+      route: '/workers',
+      icon: Icons.groups_outlined,
+      ),
     ],
   );
 
@@ -63,9 +69,9 @@ class RoleWorkspace {
     route: '/dispatcher',
     navigationDestinations: [
       (
-        label: 'Dispatcher Home',
-        route: '/dispatcher',
-        icon: Icons.local_shipping_outlined,
+      label: 'Dispatcher Home',
+      route: '/dispatcher',
+      icon: Icons.local_shipping_outlined,
       ),
     ],
   );
@@ -80,9 +86,14 @@ class RoleWorkspace {
     route: '/plant-coordinator',
     navigationDestinations: [
       (
-        label: 'Coordinator Home',
-        route: '/plant-coordinator',
-        icon: Icons.factory_outlined,
+      label: 'Coordinator Home',
+      route: '/plant-coordinator',
+      icon: Icons.factory_outlined,
+      ),
+      (
+      label: 'Workers',
+      route: '/workers',
+      icon: Icons.groups_outlined,
       ),
     ],
   );
@@ -97,9 +108,9 @@ class RoleWorkspace {
     route: '/supervisor',
     navigationDestinations: [
       (
-        label: 'Supervisor Home',
-        route: '/supervisor',
-        icon: Icons.engineering_outlined,
+      label: 'Supervisor Home',
+      route: '/supervisor',
+      icon: Icons.engineering_outlined,
       ),
     ],
   );
@@ -126,19 +137,22 @@ class RoleWorkspace {
   };
 
   static RoleWorkspace fromRoles(
-    Iterable<String> roles, {
-    String? preferredRole,
-  }) {
+      Iterable<String> roles, {
+        String? preferredRole,
+      }) {
     final assigned = roles.toSet();
+
     const knownRoles = [
       'SUPER_ADMIN',
       'DISPATCHER',
       'PLANT_COORDINATOR',
       'SUPERVISOR',
     ];
+
     final recognizedRoles = knownRoles
         .where(assigned.contains)
         .toList(growable: false);
+
     if (recognizedRoles.isEmpty) return unsupported;
 
     final selectedRole = assigned.contains('SUPER_ADMIN')
@@ -146,17 +160,25 @@ class RoleWorkspace {
         : preferredRole != null && recognizedRoles.contains(preferredRole)
         ? preferredRole
         : recognizedRoles.first;
+
     final primaryWorkspace = fromRole(selectedRole);
+
     final destinations = <String, RoleNavigationDestination>{};
+
     for (final role in recognizedRoles) {
       for (final destination in fromRole(role).navigationDestinations) {
-        destinations.putIfAbsent(destination.route, () => destination);
+        destinations.putIfAbsent(
+          destination.route,
+              () => destination,
+        );
       }
     }
 
     final roleLabel = assigned.contains('SUPER_ADMIN')
         ? primaryWorkspace.roleLabel
-        : recognizedRoles.map((role) => fromRole(role).roleLabel).join(' · ');
+        : recognizedRoles
+        .map((role) => fromRole(role).roleLabel)
+        .join(' · ');
 
     return RoleWorkspace(
       role: primaryWorkspace.role,
@@ -166,13 +188,15 @@ class RoleWorkspace {
       description: primaryWorkspace.description,
       icon: primaryWorkspace.icon,
       route: primaryWorkspace.route,
-      navigationDestinations: destinations.values.toList(growable: false),
+      navigationDestinations: destinations.values.toList(
+        growable: false,
+      ),
     );
   }
 }
 
 typedef RoleNavigationDestination = ({
-  String label,
-  String route,
-  IconData icon,
+String label,
+String route,
+IconData icon,
 });
