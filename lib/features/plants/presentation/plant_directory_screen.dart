@@ -33,12 +33,12 @@ class _PlantDirectoryScreenState extends ConsumerState<PlantDirectoryScreen> {
   int _page = 0;
 
   PlantQuery get _query => (
-    page: _page,
-    size: _pageSize,
-    search: _search,
-    active: _active,
-    sortBy: 'plantName',
-    direction: 'ASC',
+  page: _page,
+  size: _pageSize,
+  search: _search,
+  active: _active,
+  sortBy: 'plantName',
+  direction: 'ASC',
   );
 
   @override
@@ -74,90 +74,76 @@ class _PlantDirectoryScreenState extends ConsumerState<PlantDirectoryScreen> {
     final query = _query;
     final plantsAsync = ref.watch(plantPageProvider(query));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const AppSectionHeader(
-          title: 'Plants',
-          subtitle: 'Create and maintain your plant directory.',
-        ),
-        const SizedBox(height: AppSpacing.x4),
-        Align(
-          alignment: Alignment.centerRight,
-          child: AppPrimaryButton(
-            label: 'Create plant',
-            icon: Icons.add_rounded,
-            onPressed: _openCreate,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.x4),
-        AppContentCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _searchController,
-                onChanged: _searchChanged,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  labelText: 'Search plants',
-                  hintText: 'Search by plant name or code',
-                  prefixIcon: Icon(Icons.search_rounded),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 600;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isCompact) ...[
+              const AppSectionHeader(
+                title: 'Plants',
+                subtitle: 'Manage your plant directory and status.',
+              ),
+              const SizedBox(height: AppSpacing.x3),
+              AppPrimaryButton(
+                label: 'Create plant',
+                icon: Icons.add_rounded,
+                onPressed: _openCreate,
+                expand: true,
+              ),
+            ] else
+              AppSectionHeader(
+                title: 'Plants',
+                subtitle: 'Manage your plant directory and status.',
+                trailing: AppPrimaryButton(
+                  label: 'Create plant',
+                  icon: Icons.add_rounded,
+                  onPressed: _openCreate,
                 ),
               ),
-              const SizedBox(height: AppSpacing.x4),
-              Wrap(
-                spacing: AppSpacing.x2,
-                children: [
-                  _StatusFilterChip(
-                    label: 'All',
-                    selected: _active == null,
-                    onSelected: () => _setStatus(null),
-                  ),
-                  _StatusFilterChip(
-                    label: 'Active',
-                    selected: _active == true,
-                    onSelected: () => _setStatus(true),
-                  ),
-                  _StatusFilterChip(
-                    label: 'Inactive',
-                    selected: _active == false,
-                    onSelected: () => _setStatus(false),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.x4),
-        plantsAsync.when(
-          loading: () => const SizedBox(
-            height: 240,
-            child: AppLoadingIndicator(message: 'Loading plants...'),
-          ),
-          error: (error, stackTrace) => SizedBox(
-            height: 260,
-            child: AppErrorState(
-              title: 'Plants could not be loaded',
-              message: _errorMessage(error),
-              onRetry: () => ref.invalidate(plantPageProvider(query)),
+            const SizedBox(height: AppSpacing.x5),
+            _PlantFilters(
+              searchController: _searchController,
+              onSearchChanged: _searchChanged,
+              active: _active,
+              onStatusChanged: _setStatus,
+              compact: isCompact,
             ),
-          ),
-          data: (page) => _PlantResults(
-            page: page,
-            onOpen: (plant) => context.push('/super-admin/plants/${plant.id}'),
-            onPrevious: page.first
-                ? null
-                : () => setState(() => _page = page.page - 1),
-            onNext: page.last
-                ? null
-                : () => setState(() => _page = page.page + 1),
-            onClearFilters: _clearFilters,
-            isFiltered: _search.isNotEmpty || _active != null,
-            onCreate: _openCreate,
-          ),
-        ),
-      ],
+            const SizedBox(height: AppSpacing.x5),
+            plantsAsync.when(
+              loading: () => const SizedBox(
+                height: 240,
+                child: AppLoadingIndicator(message: 'Loading plants...'),
+              ),
+              error: (error, stackTrace) => SizedBox(
+                height: 260,
+                child: AppErrorState(
+                  title: 'Plants could not be loaded',
+                  message: _errorMessage(error),
+                  onRetry: () => ref.invalidate(plantPageProvider(query)),
+                ),
+              ),
+              data: (page) => _PlantResults(
+                page: page,
+                compact: isCompact,
+                onOpen: (plant) =>
+                    context.push('/super-admin/plants/${plant.id}'),
+                onPrevious: page.first
+                    ? null
+                    : () => setState(() => _page = page.page - 1),
+                onNext: page.last
+                    ? null
+                    : () => setState(() => _page = page.page + 1),
+                onClearFilters: _clearFilters,
+                isFiltered: _search.isNotEmpty || _active != null,
+                onCreate: _openCreate,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -176,6 +162,88 @@ class _PlantDirectoryScreenState extends ConsumerState<PlantDirectoryScreen> {
       : 'Please check your connection and try again.';
 }
 
+class _PlantFilters extends StatelessWidget {
+  const _PlantFilters({
+    required this.searchController,
+    required this.onSearchChanged,
+    required this.active,
+    required this.onStatusChanged,
+    required this.compact,
+  });
+
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+  final bool? active;
+  final ValueChanged<bool?> onStatusChanged;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final searchField = TextField(
+      controller: searchController,
+      onChanged: onSearchChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        labelText: 'Search plants',
+        hintText: 'Search by plant name or code',
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: searchController.text.isEmpty
+            ? null
+            : IconButton(
+          tooltip: 'Clear search',
+          onPressed: () {
+            searchController.clear();
+            onSearchChanged('');
+          },
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ),
+    );
+
+    final filters = Wrap(
+      spacing: AppSpacing.x2,
+      runSpacing: AppSpacing.x2,
+      children: [
+        _StatusFilterChip(
+          label: 'All',
+          selected: active == null,
+          onSelected: () => onStatusChanged(null),
+        ),
+        _StatusFilterChip(
+          label: 'Active',
+          selected: active == true,
+          onSelected: () => onStatusChanged(true),
+        ),
+        _StatusFilterChip(
+          label: 'Inactive',
+          selected: active == false,
+          onSelected: () => onStatusChanged(false),
+        ),
+      ],
+    );
+
+    return AppContentCard(
+      padding: const EdgeInsets.all(AppSpacing.x4),
+      child: compact
+          ? Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          searchField,
+          const SizedBox(height: AppSpacing.x3),
+          filters,
+        ],
+      )
+          : Row(
+        children: [
+          Expanded(child: searchField),
+          const SizedBox(width: AppSpacing.x4),
+          filters,
+        ],
+      ),
+    );
+  }
+}
+
 class _PlantResults extends StatelessWidget {
   const _PlantResults({
     required this.page,
@@ -185,6 +253,7 @@ class _PlantResults extends StatelessWidget {
     required this.onClearFilters,
     required this.isFiltered,
     required this.onCreate,
+    required this.compact,
   });
 
   final PlantPage page;
@@ -194,6 +263,7 @@ class _PlantResults extends StatelessWidget {
   final VoidCallback onClearFilters;
   final bool isFiltered;
   final VoidCallback onCreate;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -206,14 +276,14 @@ class _PlantResults extends StatelessWidget {
         icon: Icons.factory_outlined,
         action: isFiltered
             ? AppSecondaryButton(
-                label: 'Clear filters',
-                onPressed: onClearFilters,
-              )
+          label: 'Clear filters',
+          onPressed: onClearFilters,
+        )
             : AppPrimaryButton(
-                label: 'Create plant',
-                icon: Icons.add_rounded,
-                onPressed: onCreate,
-              ),
+          label: 'Create plant',
+          icon: Icons.add_rounded,
+          onPressed: onCreate,
+        ),
       );
     }
 
@@ -222,34 +292,76 @@ class _PlantResults extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x1),
-          child: Text(
-            '${page.totalElements} ${page.totalElements == 1 ? 'plant' : 'plants'}',
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: AppColors.textMuted),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.x2),
-        for (final plant in page.content) ...[
-          _PlantListTile(plant: plant, onTap: () => onOpen(plant)),
-          const SizedBox(height: AppSpacing.x3),
-        ],
-        if (page.totalPages > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Row(
             children: [
-              AppSecondaryButton(
-                label: 'Previous',
-                icon: Icons.chevron_left_rounded,
-                onPressed: onPrevious,
+              Text(
+                'Plant directory',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-              Text('Page ${page.page + 1} of ${page.totalPages}'),
-              AppSecondaryButton(
-                label: 'Next',
-                icon: Icons.chevron_right_rounded,
-                onPressed: onNext,
+              const Spacer(),
+              Text(
+                '${page.totalElements} ${page.totalElements == 1 ? 'plant' : 'plants'}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
+        ),
+        const SizedBox(height: AppSpacing.x3),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 1100
+                ? 3
+                : constraints.maxWidth >= 680
+                ? 2
+                : 1;
+
+            if (columns == 1) {
+              return Column(
+                children: [
+                  for (var index = 0; index < page.content.length; index++) ...[
+                    _PlantListTile(
+                      plant: page.content[index],
+                      onTap: () => onOpen(page.content[index]),
+                    ),
+                    if (index != page.content.length - 1)
+                      const SizedBox(height: AppSpacing.x3),
+                  ],
+                ],
+              );
+            }
+
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: page.content.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: AppSpacing.x3,
+                mainAxisSpacing: AppSpacing.x3,
+                mainAxisExtent: 116,
+              ),
+              itemBuilder: (context, index) {
+                final plant = page.content[index];
+                return _PlantListTile(
+                  plant: plant,
+                  onTap: () => onOpen(plant),
+                );
+              },
+            );
+          },
+        ),
+        if (page.totalPages > 1) ...[
+          const SizedBox(height: AppSpacing.x4),
+          _PlantPagination(
+            currentPage: page.page + 1,
+            totalPages: page.totalPages,
+            onPrevious: onPrevious,
+            onNext: onNext,
+            compact: compact,
+          ),
+        ],
       ],
     );
   }
@@ -269,43 +381,159 @@ class _PlantListTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(15),
             ),
-            child: const Icon(Icons.factory_outlined, color: AppColors.primary),
+            child: const Icon(
+              Icons.factory_outlined,
+              color: AppColors.primary,
+              size: 25,
+            ),
           ),
           const SizedBox(width: AppSpacing.x3),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   plant.plantName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.x1),
-                Text(
-                  plant.plantCode,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textMuted),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.tag_rounded,
+                      size: 14,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: AppSpacing.x1),
+                    Flexible(
+                      child: Text(
+                        plant.plantCode,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                if (plant.description != null &&
+                    plant.description!.trim().isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.x1),
+                  Text(
+                    plant.description!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: AppSpacing.x2),
-          AppStatusBadge(
-            label: plant.active ? 'Active' : 'Inactive',
-            tone: plant.active ? AppStatusTone.success : AppStatusTone.neutral,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              AppStatusBadge(
+                label: plant.active ? 'Active' : 'Inactive',
+                tone: plant.active
+                    ? AppStatusTone.success
+                    : AppStatusTone.neutral,
+              ),
+              const SizedBox(height: AppSpacing.x1),
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 18,
+                color: AppColors.textMuted,
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.x1),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
         ],
       ),
+    );
+  }
+}
+
+class _PlantPagination extends StatelessWidget {
+  const _PlantPagination({
+    required this.currentPage,
+    required this.totalPages,
+    required this.onPrevious,
+    required this.onNext,
+    required this.compact,
+  });
+
+  final int currentPage;
+  final int totalPages;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(child: Text('Page $currentPage of $totalPages')),
+          const SizedBox(height: AppSpacing.x2),
+          Row(
+            children: [
+              Expanded(
+                child: AppSecondaryButton(
+                  label: 'Previous',
+                  icon: Icons.chevron_left_rounded,
+                  onPressed: onPrevious,
+                  expand: true,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.x2),
+              Expanded(
+                child: AppSecondaryButton(
+                  label: 'Next',
+                  icon: Icons.chevron_right_rounded,
+                  onPressed: onNext,
+                  expand: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        AppSecondaryButton(
+          label: 'Previous',
+          icon: Icons.chevron_left_rounded,
+          onPressed: onPrevious,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4),
+          child: Text('Page $currentPage of $totalPages'),
+        ),
+        AppSecondaryButton(
+          label: 'Next',
+          icon: Icons.chevron_right_rounded,
+          onPressed: onNext,
+        ),
+      ],
     );
   }
 }
@@ -325,6 +553,15 @@ class _StatusFilterChip extends StatelessWidget {
   Widget build(BuildContext context) => FilterChip(
     label: Text(label),
     selected: selected,
+    showCheckmark: false,
+    selectedColor: AppColors.primarySoft,
+    side: BorderSide(
+      color: selected ? AppColors.primary : AppColors.outline,
+    ),
+    labelStyle: TextStyle(
+      color: selected ? AppColors.primaryDark : AppColors.textMuted,
+      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+    ),
     onSelected: (_) => onSelected(),
   );
 }

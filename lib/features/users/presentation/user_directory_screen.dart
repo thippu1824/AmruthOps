@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -35,13 +36,13 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
   int _page = 0;
 
   UserQuery get _query => (
-    page: _page,
-    size: _pageSize,
-    search: _search,
-    role: _role,
-    active: _active,
-    sortBy: 'username',
-    direction: 'ASC',
+  page: _page,
+  size: _pageSize,
+  search: _search,
+  role: _role,
+  active: _active,
+  sortBy: 'username',
+  direction: 'ASC',
   );
 
   @override
@@ -75,15 +76,31 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
           subtitle: 'Create accounts and manage access for your team.',
         ),
         const SizedBox(height: AppSpacing.x4),
-        Align(
-          alignment: Alignment.centerRight,
-          child: AppPrimaryButton(
-            label: 'Create user',
-            icon: Icons.person_add_alt_1_rounded,
-            onPressed: () => context.push('/super-admin/users/new'),
-          ),
+
+        // Responsive Create User button.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isMobile = constraints.maxWidth < 600;
+
+            return Align(
+              alignment:
+              isMobile ? Alignment.center : Alignment.centerRight,
+              child: SizedBox(
+                width: isMobile ? double.infinity : null,
+                child: AppPrimaryButton(
+                  label: 'Create user',
+                  icon: Icons.person_add_alt_1_rounded,
+                  onPressed: () =>
+                      context.push('/super-admin/users/new'),
+                ),
+              ),
+            );
+          },
         ),
+
         const SizedBox(height: AppSpacing.x4),
+
+        // Search and filters.
         AppContentCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,70 +109,110 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
                 controller: _searchController,
                 onChanged: _searchChanged,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Search users',
                   hintText: 'Search username or display name',
-                  prefixIcon: Icon(Icons.search_rounded),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _clearFilters,
+                  )
+                      : null,
                 ),
               ),
               const SizedBox(height: AppSpacing.x3),
-              Wrap(
-                spacing: AppSpacing.x3,
-                runSpacing: AppSpacing.x2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 220,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _role ?? '',
-                      decoration: const InputDecoration(labelText: 'Role'),
-                      items: [
-                        const DropdownMenuItem(
-                          value: '',
-                          child: Text('All roles'),
-                        ),
-                        for (final role in supportedUserRoles)
-                          DropdownMenuItem(
-                            value: role,
-                            child: Text(userRoleLabel(role)),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final isMobile = constraints.maxWidth < 600;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: isMobile
+                            ? double.infinity
+                            : 240,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _role ?? '',
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Filter by role',
+                            prefixIcon: Icon(Icons.badge_outlined),
                           ),
-                      ],
-                      onChanged: (value) => setState(() {
-                        _role = value == null || value.isEmpty ? null : value;
-                        _page = 0;
-                      }),
-                    ),
-                  ),
-                  FilterChip(
-                    label: const Text('All statuses'),
-                    selected: _active == null,
-                    onSelected: (_) => setState(() {
-                      _active = null;
-                      _page = 0;
-                    }),
-                  ),
-                  FilterChip(
-                    label: const Text('Active'),
-                    selected: _active == true,
-                    onSelected: (_) => setState(() {
-                      _active = true;
-                      _page = 0;
-                    }),
-                  ),
-                  FilterChip(
-                    label: const Text('Inactive'),
-                    selected: _active == false,
-                    onSelected: (_) => setState(() {
-                      _active = false;
-                      _page = 0;
-                    }),
-                  ),
-                ],
+                          items: [
+                            const DropdownMenuItem(
+                              value: '',
+                              child: Text('All roles'),
+                            ),
+                            for (final role in supportedUserRoles)
+                              DropdownMenuItem(
+                                value: role,
+                                child: Text(userRoleLabel(role)),
+                              ),
+                          ],
+                          onChanged: (value) => setState(() {
+                            _role = value == null || value.isEmpty
+                                ? null
+                                : value;
+                            _page = 0;
+                          }),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.x3),
+                      Wrap(
+                        spacing: AppSpacing.x2,
+                        runSpacing: AppSpacing.x2,
+                        children: [
+                          FilterChip(
+                            avatar: const Icon(
+                              Icons.people_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('All statuses'),
+                            selected: _active == null,
+                            onSelected: (_) => setState(() {
+                              _active = null;
+                              _page = 0;
+                            }),
+                          ),
+                          FilterChip(
+                            avatar: const Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Active'),
+                            selected: _active == true,
+                            onSelected: (_) => setState(() {
+                              _active = true;
+                              _page = 0;
+                            }),
+                          ),
+                          FilterChip(
+                            avatar: const Icon(
+                              Icons.cancel_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Inactive'),
+                            selected: _active == false,
+                            onSelected: (_) => setState(() {
+                              _active = false;
+                              _page = 0;
+                            }),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
         ),
+
         const SizedBox(height: AppSpacing.x4),
+
         usersAsync.when(
           loading: () => const SizedBox(
             height: 240,
@@ -173,14 +230,16 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
           ),
           data: (page) => _UserResults(
             page: page,
-            onOpen: (user) => context.push('/super-admin/users/${user.id}'),
+            onOpen: (user) =>
+                context.push('/super-admin/users/${user.id}'),
             onPrevious: page.first
                 ? null
                 : () => setState(() => _page = page.page - 1),
             onNext: page.last
                 ? null
                 : () => setState(() => _page = page.page + 1),
-            isFiltered: _search.isNotEmpty || _role != null || _active != null,
+            isFiltered:
+            _search.isNotEmpty || _role != null || _active != null,
             onClearFilters: _clearFilters,
           ),
         ),
@@ -191,6 +250,7 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
   void _clearFilters() {
     _searchDebounce?.cancel();
     _searchController.clear();
+
     setState(() {
       _search = '';
       _role = null;
@@ -228,9 +288,9 @@ class _UserResults extends StatelessWidget {
         icon: Icons.people_outline_rounded,
         action: isFiltered
             ? AppSecondaryButton(
-                label: 'Clear filters',
-                onPressed: onClearFilters,
-              )
+          label: 'Clear filters',
+          onPressed: onClearFilters,
+        )
             : null,
       );
     }
@@ -239,100 +299,185 @@ class _UserResults extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x1),
-          child: Text(
-            '${page.totalElements} ${page.totalElements == 1 ? 'user' : 'users'}',
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: AppColors.textMuted),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.x1,
           ),
-        ),
-        const SizedBox(height: AppSpacing.x2),
-        for (final user in page.content) ...[
-          _UserTile(user: user, onTap: () => onOpen(user)),
-          const SizedBox(height: AppSpacing.x3),
-        ],
-        if (page.totalPages > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Row(
             children: [
-              AppSecondaryButton(
-                label: 'Previous',
-                icon: Icons.chevron_left_rounded,
-                onPressed: onPrevious,
+              const Icon(
+                Icons.people_alt_outlined,
+                size: 18,
+                color: AppColors.textMuted,
               ),
-              Text('Page ${page.page + 1} of ${page.totalPages}'),
-              AppSecondaryButton(
-                label: 'Next',
-                icon: Icons.chevron_right_rounded,
-                onPressed: onNext,
+              const SizedBox(width: AppSpacing.x2),
+              Text(
+                '${page.totalElements} '
+                    '${page.totalElements == 1 ? 'user' : 'users'}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
+        ),
+        const SizedBox(height: AppSpacing.x3),
+
+        for (final user in page.content) ...[
+          _UserTile(
+            user: user,
+            onTap: () => onOpen(user),
+          ),
+          const SizedBox(height: AppSpacing.x3),
+        ],
+
+        if (page.totalPages > 1) ...[
+          const SizedBox(height: AppSpacing.x2),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isMobile = constraints.maxWidth < 380;
+
+              return Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.x2,
+                runSpacing: AppSpacing.x3,
+                children: [
+                  AppSecondaryButton(
+                    label: 'Previous',
+                    icon: Icons.chevron_left_rounded,
+                    onPressed: onPrevious,
+                  ),
+                  Text(
+                    'Page ${page.page + 1} of ${page.totalPages}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  AppSecondaryButton(
+                    label: 'Next',
+                    icon: Icons.chevron_right_rounded,
+                    onPressed: onNext,
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ],
     );
   }
 }
 
 class _UserTile extends StatelessWidget {
-  const _UserTile({required this.user, required this.onTap});
+  const _UserTile({
+    required this.user,
+    required this.onTap,
+  });
 
   final AppUser user;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => AppContentCard(
-    onTap: onTap,
-    padding: const EdgeInsets.all(AppSpacing.x4),
-    child: Row(
-      children: [
-        CircleAvatar(
-          backgroundColor: AppColors.primarySoft,
-          foregroundColor: AppColors.primary,
-          child: Text(
-            user.displayName.trim().isEmpty
-                ? 'U'
-                : user.displayName.trim()[0].toUpperCase(),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.x3),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(AppSpacing.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text(
-                user.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
+              CircleAvatar(
+                radius: 23,
+                backgroundColor: AppColors.primarySoft,
+                foregroundColor: AppColors.primary,
+                child: Text(
+                  user.displayName.trim().isEmpty
+                      ? 'U'
+                      : user.displayName.trim()[0].toUpperCase(),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              const SizedBox(height: AppSpacing.x1),
-              Text(
-                '@${user.username}',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textMuted),
-              ),
-              const SizedBox(height: AppSpacing.x2),
-              Wrap(
-                spacing: AppSpacing.x1,
-                runSpacing: AppSpacing.x1,
-                children: [
-                  for (final role in user.roles)
-                    AppStatusBadge(
-                      label: userRoleLabel(role),
-                      tone: AppStatusTone.info,
+              const SizedBox(width: AppSpacing.x3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                      ),
                     ),
-                ],
+                    const SizedBox(height: AppSpacing.x1),
+                    Text(
+                      '@${user.username}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.x2),
+              AppStatusBadge(
+                label: user.active ? 'Active' : 'Inactive',
+                tone: user.active
+                    ? AppStatusTone.success
+                    : AppStatusTone.neutral,
               ),
             ],
           ),
-        ),
-        const SizedBox(width: AppSpacing.x2),
-        AppStatusBadge(
-          label: user.active ? 'Active' : 'Inactive',
-          tone: user.active ? AppStatusTone.success : AppStatusTone.neutral,
-        ),
-        const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-      ],
-    ),
-  );
+          if (user.roles.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.x3),
+            const Divider(
+              height: 1,
+              color: AppColors.outline,
+            ),
+            const SizedBox(height: AppSpacing.x3),
+            Wrap(
+              spacing: AppSpacing.x2,
+              runSpacing: AppSpacing.x2,
+              children: [
+                for (final role in user.roles)
+                  AppStatusBadge(
+                    label: userRoleLabel(role),
+                    tone: AppStatusTone.info,
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: AppSpacing.x2),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'View details',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.x1),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

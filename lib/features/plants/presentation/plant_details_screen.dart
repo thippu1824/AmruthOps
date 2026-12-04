@@ -21,6 +21,7 @@ class PlantDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plantAsync = ref.watch(plantDetailsProvider(plantId));
+
     return plantAsync.when(
       loading: () => const SizedBox(
         height: 320,
@@ -73,20 +74,24 @@ class PlantDetailsScreen extends ConsumerWidget {
         ],
       ),
     );
+
     if (confirmed != true) return;
 
     try {
       await ref
           .read(plantRepositoryProvider)
           .updateStatus(id: plant.id, active: active);
+
       ref.invalidate(plantDetailsProvider(plant.id));
       ref.invalidate(plantPageProvider);
     } on PlantRepositoryException catch (error) {
       if (!context.mounted) return;
+
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!context.mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Unable to update plant status.')),
       );
@@ -107,84 +112,346 @@ class _PlantDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSectionHeader(
-          title: plant.plantName,
-          subtitle: 'Plant details',
-          trailing: AppStatusBadge(
-            label: plant.active ? 'Active' : 'Inactive',
-            tone: plant.active ? AppStatusTone.success : AppStatusTone.neutral,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 700;
+
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1050),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppSectionHeader(
+                  title: 'Plant details',
+                  subtitle: 'View and manage plant information.',
+                  trailing: AppStatusBadge(
+                    label: plant.active ? 'Active' : 'Inactive',
+                    tone: plant.active
+                        ? AppStatusTone.success
+                        : AppStatusTone.neutral,
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.x4),
+
+                _PlantHeroCard(plant: plant),
+
+                const SizedBox(height: AppSpacing.x5),
+
+                _sectionTitle(
+                  icon: Icons.info_outline_rounded,
+                  title: 'Plant information',
+                  subtitle: 'Basic information and identification.',
+                ),
+
+                const SizedBox(height: AppSpacing.x3),
+
+                if (isWide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _PlantInfoCard(
+                          icon: Icons.qr_code_rounded,
+                          label: 'Plant code',
+                          value: plant.plantCode,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.x3),
+                      Expanded(
+                        child: _PlantInfoCard(
+                          icon: Icons.calendar_today_outlined,
+                          label: 'Created on',
+                          value: MaterialLocalizations.of(context)
+                              .formatMediumDate(plant.createdAt.toLocal()),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Column(
+                    children: [
+                      _PlantInfoCard(
+                        icon: Icons.qr_code_rounded,
+                        label: 'Plant code',
+                        value: plant.plantCode,
+                      ),
+                      const SizedBox(height: AppSpacing.x3),
+                      _PlantInfoCard(
+                        icon: Icons.calendar_today_outlined,
+                        label: 'Created on',
+                        value: MaterialLocalizations.of(context)
+                            .formatMediumDate(plant.createdAt.toLocal()),
+                      ),
+                    ],
+                  ),
+
+                const SizedBox(height: AppSpacing.x3),
+
+                _PlantInfoCard(
+                  icon: Icons.notes_rounded,
+                  label: 'Description',
+                  value: plant.description?.isNotEmpty == true
+                      ? plant.description!
+                      : 'No description provided',
+                  multiline: true,
+                ),
+
+                const SizedBox(height: AppSpacing.x5),
+
+                _sectionTitle(
+                  icon: Icons.settings_outlined,
+                  title: 'Plant actions',
+                  subtitle: 'Manage this plant.',
+                ),
+
+                const SizedBox(height: AppSpacing.x3),
+
+                AppContentCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppPrimaryButton(
+                        label: 'Edit plant details',
+                        icon: Icons.edit_outlined,
+                        onPressed: onEdit,
+                        expand: true,
+                      ),
+                      const SizedBox(height: AppSpacing.x3),
+                      AppSecondaryButton(
+                        label: plant.active
+                            ? 'Deactivate plant'
+                            : 'Activate plant',
+                        icon: plant.active
+                            ? Icons.pause_circle_outline
+                            : Icons.check_circle_outline,
+                        onPressed: () => onStatusChanged(!plant.active),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.x3),
+
+                _buildStatusNote(),
+              ],
+            ),
           ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionTitle({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.x2),
+          decoration: BoxDecoration(
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: AppColors.primary, size: 20),
         ),
-        const SizedBox(height: AppSpacing.x5),
-        AppContentCard(
+        const SizedBox(width: AppSpacing.x3),
+        Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _DetailRow(label: 'Plant code', value: plant.plantCode),
-              const Divider(height: AppSpacing.x6),
-              _DetailRow(
-                label: 'Description',
-                value: plant.description?.isNotEmpty == true
-                    ? plant.description!
-                    : 'No description provided',
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
               ),
-              const Divider(height: AppSpacing.x6),
-              _DetailRow(
-                label: 'Created',
-                value: MaterialLocalizations.of(context)
-                    .formatMediumDate(plant.createdAt.toLocal()),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.x5),
-        Wrap(
-          spacing: AppSpacing.x3,
-          runSpacing: AppSpacing.x3,
-          children: [
-            AppPrimaryButton(
-              label: 'Edit plant',
-              icon: Icons.edit_outlined,
-              onPressed: onEdit,
-            ),
-            AppSecondaryButton(
-              label: plant.active ? 'Deactivate' : 'Activate',
-              icon: plant.active ? Icons.pause_circle_outline : Icons.check,
-              onPressed: () => onStatusChanged(!plant.active),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.x3),
-        Text(
-          'Plant status does not remove existing plans or assignments.',
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: AppColors.textMuted),
-        ),
       ],
+    );
+  }
+
+  Widget _buildStatusNote() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.x3),
+      decoration: BoxDecoration(
+        color: AppColors.info.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.info.withOpacity(0.18)),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: AppColors.info, size: 19),
+          SizedBox(width: AppSpacing.x2),
+          Expanded(
+            child: Text(
+              'Plant status does not remove existing plans or assignments.',
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.5,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
+class _PlantHeroCard extends StatelessWidget {
+  const _PlantHeroCard({required this.plant});
 
-  final String label;
-  final String value;
+  final Plant plant;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: AppColors.textMuted),
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.x5),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.forest, AppColors.primary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
       ),
-      const SizedBox(height: AppSpacing.x1),
-      Text(value, style: Theme.of(context).textTheme.bodyLarge),
-    ],
-  );
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.14),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.factory_outlined,
+              size: 34,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.x4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  plant.plantName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x2),
+                Text(
+                  'Plant ID  #${plant.id}',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.8),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x2),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.x2,
+                    vertical: AppSpacing.x1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    plant.active ? 'ACTIVE PLANT' : 'INACTIVE PLANT',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlantInfoCard extends StatelessWidget {
+  const _PlantInfoCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.multiline = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool multiline;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.x2),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 21),
+          ),
+          const SizedBox(width: AppSpacing.x3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

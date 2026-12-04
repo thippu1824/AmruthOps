@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,42 +22,43 @@ class UserDetailsScreen extends ConsumerWidget {
   final int userId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(userDetailsProvider(userId))
-      .when(
-        loading: () => const SizedBox(
-          height: 320,
-          child: AppLoadingIndicator(message: 'Loading user...'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref.watch(userDetailsProvider(userId)).when(
+      loading: () => const SizedBox(
+        height: 320,
+        child: AppLoadingIndicator(message: 'Loading user...'),
+      ),
+      error: (error, stackTrace) => SizedBox(
+        height: 260,
+        child: AppErrorState(
+          title: 'User could not be loaded',
+          message: error is Exception
+              ? error.toString()
+              : 'Please check your connection and try again.',
+          onRetry: () => ref.invalidate(userDetailsProvider(userId)),
         ),
-        error: (error, stackTrace) => SizedBox(
-          height: 260,
-          child: AppErrorState(
-            title: 'User could not be loaded',
-            message: error is Exception
-                ? error.toString()
-                : 'Please check your connection and try again.',
-            onRetry: () => ref.invalidate(userDetailsProvider(userId)),
-          ),
-        ),
-        data: (user) => _UserDetails(
-          user: user,
-          onEdit: () => context.push('/super-admin/users/$userId/edit'),
-          onManageRoles: () => _manageRoles(context, ref, user),
-          onStatus: () => _changeStatus(context, ref, user),
-          onResetPassword: () => _resetPassword(context, ref, user),
-        ),
-      );
+      ),
+      data: (user) => _UserDetails(
+        user: user,
+        onEdit: () => context.push('/super-admin/users/$userId/edit'),
+        onManageRoles: () => _manageRoles(context, ref, user),
+        onStatus: () => _changeStatus(context, ref, user),
+        onResetPassword: () => _resetPassword(context, ref, user),
+      ),
+    );
+  }
 
   Future<void> _manageRoles(
-    BuildContext context,
-    WidgetRef ref,
-    AppUser user,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      AppUser user,
+      ) async {
     final result = await showDialog<List<String>>(
       context: context,
       builder: (dialogContext) {
         final selectedRoles = user.roles.toSet();
         var showRequiredError = false;
+
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
             title: const Text('Manage roles'),
@@ -110,15 +112,22 @@ class UserDetailsScreen extends ConsumerWidget {
         );
       },
     );
+
     if (result == null) return;
+
     try {
       await ref
           .read(userRepositoryProvider)
           .updateRoles(id: user.id, roles: result);
+
       ref.invalidate(userDetailsProvider(user.id));
       ref.invalidate(userPageProvider);
+
       if (await _logoutIfCurrentUser(ref, user)) return;
-      if (context.mounted) _showMessage(context, 'User roles updated.');
+
+      if (context.mounted) {
+        _showMessage(context, 'User roles updated.');
+      }
     } on UserRepositoryException catch (error) {
       if (context.mounted) _showMessage(context, error.message);
     } catch (_) {
@@ -129,11 +138,12 @@ class UserDetailsScreen extends ConsumerWidget {
   }
 
   Future<void> _changeStatus(
-    BuildContext context,
-    WidgetRef ref,
-    AppUser user,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      AppUser user,
+      ) async {
     final active = !user.active;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -155,15 +165,22 @@ class UserDetailsScreen extends ConsumerWidget {
         ],
       ),
     );
+
     if (confirmed != true) return;
+
     try {
       await ref
           .read(userRepositoryProvider)
           .updateStatus(id: user.id, active: active);
+
       ref.invalidate(userDetailsProvider(user.id));
       ref.invalidate(userPageProvider);
+
       if (!active && await _logoutIfCurrentUser(ref, user)) return;
-      if (context.mounted) _showMessage(context, 'User status updated.');
+
+      if (context.mounted) {
+        _showMessage(context, 'User status updated.');
+      }
     } on UserRepositoryException catch (error) {
       if (context.mounted) _showMessage(context, error.message);
     } catch (_) {
@@ -173,38 +190,51 @@ class UserDetailsScreen extends ConsumerWidget {
     }
   }
 
+
   Future<void> _resetPassword(
-    BuildContext context,
-    WidgetRef ref,
-    AppUser user,
-  ) async {
-    final controller = TextEditingController();
+      BuildContext context,
+      WidgetRef ref,
+      AppUser user,
+      ) async {
+    String newPassword = '';
     String? validationError;
+
     try {
       final password = await showDialog<String>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
+            scrollable: true,
             title: const Text('Reset password'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Set a new password for ${user.username}.'),
-                const SizedBox(height: AppSpacing.x3),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  obscureText: true,
-                  maxLength: 72,
-                  decoration: InputDecoration(
-                    labelText: 'New password',
-                    helperText:
-                        'At least 12 characters; maximum 72 UTF-8 bytes.',
-                    errorText: validationError,
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Set a new password for ${user.username}.'),
+                  const SizedBox(height: AppSpacing.x3),
+                  TextField(
+                    autofocus: true,
+                    obscureText: true,
+                    maxLength: 72,
+                    onChanged: (value) {
+                      newPassword = value;
+
+                      if (validationError != null) {
+                        setDialogState(() {
+                          validationError = null;
+                        });
+                      }
+                    },
+                    decoration: InputDecoration(
+                      labelText: 'New password',
+                      helperText:
+                      'At least 12 characters; maximum 72 UTF-8 bytes.',
+                      errorText: validationError,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             actions: [
               TextButton(
@@ -213,12 +243,16 @@ class UserDetailsScreen extends ConsumerWidget {
               ),
               FilledButton(
                 onPressed: () {
-                  final error = userPasswordError(controller.text);
+                  final error = userPasswordError(newPassword);
+
                   if (error != null) {
-                    setDialogState(() => validationError = error);
+                    setDialogState(() {
+                      validationError = error;
+                    });
                     return;
                   }
-                  Navigator.of(dialogContext).pop(controller.text);
+
+                  Navigator.of(dialogContext).pop(newPassword);
                 },
                 child: const Text('Reset password'),
               ),
@@ -226,20 +260,29 @@ class UserDetailsScreen extends ConsumerWidget {
           ),
         ),
       );
+
       if (password == null) return;
+
       await ref
           .read(userRepositoryProvider)
           .resetPassword(id: user.id, password: password);
+
       if (await _logoutIfCurrentUser(ref, user)) return;
-      if (context.mounted) _showMessage(context, 'Password reset.');
+
+      if (context.mounted) {
+        _showMessage(context, 'Password reset.');
+      }
     } on UserRepositoryException catch (error) {
-      if (context.mounted) _showMessage(context, error.message);
+      if (context.mounted) {
+        _showMessage(context, error.message);
+      }
     } catch (_) {
-      if (context.mounted) _showMessage(context, 'Unable to reset password.');
-    } finally {
-      controller.dispose();
+      if (context.mounted) {
+        _showMessage(context, 'Unable to reset password.');
+      }
     }
   }
+
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
@@ -248,6 +291,7 @@ class UserDetailsScreen extends ConsumerWidget {
 
   Future<bool> _logoutIfCurrentUser(WidgetRef ref, AppUser user) async {
     if (ref.read(authProvider).username != user.username) return false;
+
     await ref.read(authProvider.notifier).logout();
     return true;
   }
@@ -269,97 +313,504 @@ class _UserDetails extends StatelessWidget {
   final VoidCallback onResetPassword;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      AppSectionHeader(
-        title: user.displayName,
-        subtitle: '@${user.username}',
-        trailing: AppStatusBadge(
-          label: user.active ? 'Active' : 'Inactive',
-          tone: user.active ? AppStatusTone.success : AppStatusTone.neutral,
-        ),
-      ),
-      const SizedBox(height: AppSpacing.x5),
-      AppContentCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Assigned roles',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            Wrap(
-              spacing: AppSpacing.x2,
-              runSpacing: AppSpacing.x2,
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 750;
+
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1050),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final role in user.roles)
-                  AppStatusBadge(
-                    label: userRoleLabel(role),
-                    tone: AppStatusTone.info,
+                AppSectionHeader(
+                  title: 'User details',
+                  subtitle: 'View and manage account information.',
+                ),
+
+                const SizedBox(height: AppSpacing.x4),
+
+                _UserHeroCard(user: user),
+
+                const SizedBox(height: AppSpacing.x5),
+
+                _sectionHeading(
+                  icon: Icons.person_outline,
+                  title: 'Account information',
+                  subtitle: 'User identity and account details.',
+                ),
+
+                const SizedBox(height: AppSpacing.x3),
+
+                if (isWide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _InfoCard(
+                          icon: Icons.alternate_email,
+                          label: 'Username',
+                          value: user.username,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.x3),
+                      Expanded(
+                        child: _InfoCard(
+                          icon: Icons.calendar_today_outlined,
+                          label: 'Account created',
+                          value: MaterialLocalizations.of(context)
+                              .formatMediumDate(user.createdAt.toLocal()),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Column(
+                    children: [
+                      _InfoCard(
+                        icon: Icons.alternate_email,
+                        label: 'Username',
+                        value: user.username,
+                      ),
+                      const SizedBox(height: AppSpacing.x3),
+                      _InfoCard(
+                        icon: Icons.calendar_today_outlined,
+                        label: 'Account created',
+                        value: MaterialLocalizations.of(context)
+                            .formatMediumDate(user.createdAt.toLocal()),
+                      ),
+                    ],
                   ),
+
+                const SizedBox(height: AppSpacing.x5),
+
+                _sectionHeading(
+                  icon: Icons.admin_panel_settings_outlined,
+                  title: 'Assigned roles',
+                  subtitle: 'Roles currently assigned to this account.',
+                ),
+
+                const SizedBox(height: AppSpacing.x3),
+
+                _RolesCard(roles: user.roles),
+
+                const SizedBox(height: AppSpacing.x5),
+
+                _sectionHeading(
+                  icon: Icons.settings_outlined,
+                  title: 'Account actions',
+                  subtitle: 'Manage the user account and access.',
+                ),
+
+                const SizedBox(height: AppSpacing.x3),
+
+                _ActionsCard(
+                  isWide: isWide,
+                  active: user.active,
+                  onEdit: onEdit,
+                  onManageRoles: onManageRoles,
+                  onResetPassword: onResetPassword,
+                  onStatus: onStatus,
+                ),
               ],
             ),
-            const Divider(height: AppSpacing.x6),
-            _UserDetailRow(label: 'Username', value: user.username),
-            const Divider(height: AppSpacing.x6),
-            _UserDetailRow(
-              label: 'Created',
-              value: MaterialLocalizations.of(context)
-                  .formatMediumDate(user.createdAt.toLocal()),
-            ),
-          ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionHeading({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.x2),
+          decoration: BoxDecoration(
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            icon,
+            color: AppColors.primary,
+            size: 20,
+          ),
         ),
+        const SizedBox(width: AppSpacing.x3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _UserHeroCard extends StatelessWidget {
+  const _UserHeroCard({required this.user});
+
+  final AppUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = user.displayName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.x5),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            AppColors.forest,
+            AppColors.primary,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
       ),
-      const SizedBox(height: AppSpacing.x5),
-      Wrap(
-        spacing: AppSpacing.x3,
-        runSpacing: AppSpacing.x3,
+      child: Row(
         children: [
-          AppPrimaryButton(
-            label: 'Edit display name',
-            icon: Icons.edit_outlined,
-            onPressed: onEdit,
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.25),
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initials.isEmpty ? '?' : initials,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 25,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
-          AppSecondaryButton(
-            label: 'Manage roles',
-            icon: Icons.admin_panel_settings_outlined,
-            onPressed: onManageRoles,
-          ),
-          AppSecondaryButton(
-            label: 'Reset password',
-            icon: Icons.lock_reset_rounded,
-            onPressed: onResetPassword,
-          ),
-          AppSecondaryButton(
-            label: user.active ? 'Deactivate user' : 'Activate user',
-            icon: user.active ? Icons.pause_circle_outline : Icons.check,
-            onPressed: onStatus,
+          const SizedBox(width: AppSpacing.x4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user.displayName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x1),
+                Text(
+                  '@${user.username}',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.8),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x3),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.x3,
+                    vertical: AppSpacing.x1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        user.active
+                            ? Icons.check_circle
+                            : Icons.pause_circle_outline,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: AppSpacing.x1),
+                      Text(
+                        user.active ? 'ACTIVE ACCOUNT' : 'INACTIVE ACCOUNT',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-    ],
-  );
+    );
+  }
 }
 
-class _UserDetailRow extends StatelessWidget {
-  const _UserDetailRow({required this.label, required this.value});
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
+  final IconData icon;
   final String label;
   final String value;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: AppColors.textMuted),
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.x2),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icon,
+              color: AppColors.primary,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.x3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.x2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: AppSpacing.x1),
-      Text(value, style: Theme.of(context).textTheme.bodyLarge),
-    ],
-  );
+    );
+  }
 }
+
+class _RolesCard extends StatelessWidget {
+  const _RolesCard({required this.roles});
+
+  final List<String> roles;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.verified_user_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.x2),
+              Text(
+                '${roles.length} assigned role${roles.length == 1 ? '' : 's'}',
+                style: const TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.x3),
+          if (roles.isEmpty)
+            const Text(
+              'No roles assigned.',
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 13,
+              ),
+            )
+          else
+            Wrap(
+              spacing: AppSpacing.x2,
+              runSpacing: AppSpacing.x2,
+              children: [
+                for (final role in roles)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.x3,
+                      vertical: AppSpacing.x2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.primary.withOpacity(0.18),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.shield_outlined,
+                          color: AppColors.primary,
+                          size: 16,
+                        ),
+                        const SizedBox(width: AppSpacing.x2),
+                        Text(
+                          userRoleLabel(role),
+                          style: const TextStyle(
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionsCard extends StatelessWidget {
+  const _ActionsCard({
+    required this.isWide,
+    required this.active,
+    required this.onEdit,
+    required this.onManageRoles,
+    required this.onResetPassword,
+    required this.onStatus,
+  });
+
+  final bool isWide;
+  final bool active;
+  final VoidCallback onEdit;
+  final VoidCallback onManageRoles;
+  final VoidCallback onResetPassword;
+  final VoidCallback onStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isWide)
+            Wrap(
+              spacing: AppSpacing.x3,
+              runSpacing: AppSpacing.x3,
+              children: [
+                AppPrimaryButton(
+                  label: 'Edit display name',
+                  icon: Icons.edit_outlined,
+                  onPressed: onEdit,
+                ),
+                AppSecondaryButton(
+                  label: 'Manage roles',
+                  icon: Icons.admin_panel_settings_outlined,
+                  onPressed: onManageRoles,
+                ),
+                AppSecondaryButton(
+                  label: 'Reset password',
+                  icon: Icons.lock_reset_rounded,
+                  onPressed: onResetPassword,
+                ),
+                AppSecondaryButton(
+                  label: active ? 'Deactivate user' : 'Activate user',
+                  icon: active
+                      ? Icons.pause_circle_outline
+                      : Icons.check_circle_outline,
+                  onPressed: onStatus,
+                ),
+              ],
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppPrimaryButton(
+                  label: 'Edit display name',
+                  icon: Icons.edit_outlined,
+                  onPressed: onEdit,
+                ),
+                const SizedBox(height: AppSpacing.x3),
+                AppSecondaryButton(
+                  label: 'Manage roles',
+                  icon: Icons.admin_panel_settings_outlined,
+                  onPressed: onManageRoles,
+                ),
+                const SizedBox(height: AppSpacing.x3),
+                AppSecondaryButton(
+                  label: 'Reset password',
+                  icon: Icons.lock_reset_rounded,
+                  onPressed: onResetPassword,
+                ),
+                const SizedBox(height: AppSpacing.x3),
+                AppSecondaryButton(
+                  label: active ? 'Deactivate user' : 'Activate user',
+                  icon: active
+                      ? Icons.pause_circle_outline
+                      : Icons.check_circle_outline,
+                  onPressed: onStatus,
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
