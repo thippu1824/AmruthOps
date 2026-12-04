@@ -31,19 +31,24 @@ class RoleWorkspace {
     route: '/super-admin',
     navigationDestinations: [
       (
-        label: 'Dashboard',
-        route: '/super-admin',
-        icon: Icons.dashboard_rounded,
+      label: 'Dashboard',
+      route: '/super-admin',
+      icon: Icons.dashboard_rounded,
       ),
       (
-        label: 'Plants',
-        route: '/super-admin/plants',
-        icon: Icons.factory_outlined,
+      label: 'Plants',
+      route: '/super-admin/plants',
+      icon: Icons.factory_outlined,
       ),
       (
-        label: 'Users',
-        route: '/super-admin/users',
-        icon: Icons.people_outline_rounded,
+      label: 'Users',
+      route: '/super-admin/users',
+      icon: Icons.people_outline_rounded,
+      ),
+      (
+      label: 'Products',
+      route: '/super-admin/products',
+      icon: Icons.inventory_2_outlined,
       ),
     ],
   );

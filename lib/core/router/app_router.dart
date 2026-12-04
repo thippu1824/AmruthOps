@@ -12,6 +12,9 @@ import '../../features/plants/presentation/plant_form_screen.dart';
 import '../../features/users/presentation/user_details_screen.dart';
 import '../../features/users/presentation/user_directory_screen.dart';
 import '../../features/users/presentation/user_form_screen.dart';
+import '../../features/products/presentation/product_details_screen.dart';
+import '../../features/products/presentation/product_directory_screen.dart';
+import '../../features/products/presentation/product_form_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() {
@@ -67,6 +70,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (currentPath.startsWith('/super-admin/users')) {
         if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
         if (!_isDeclaredUserPath(currentPath)) return '/super-admin/users';
+        return null;
+      }
+
+      if (currentPath.startsWith('/super-admin/products')) {
+        if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
+        if (!_isDeclaredProductPath(currentPath)) {
+          return '/super-admin/products';
+        }
         return null;
       }
 
@@ -197,6 +208,75 @@ final routerProvider = Provider<GoRouter>((ref) {
           return const PlaceholderScreen(title: 'Unsupported User Role');
         },
       ),
+
+      GoRoute(
+        path: '/super-admin/products',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: ProductDirectoryScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/products/new',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: ProductFormScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/products/:id/edit',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+
+          return AuthenticatedAppShell(
+            child: ProductFormScreen(productId: id),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/products',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: ProductDirectoryScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/products/new',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: ProductFormScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/products/:id/edit',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+
+          return AuthenticatedAppShell(
+            child: ProductFormScreen(productId: id),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/super-admin/products/:id',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+
+          return AuthenticatedAppShell(
+            child: ProductDetailsScreen(productId: id),
+          );
+        },
+      ),
     ],
   );
 
@@ -217,6 +297,11 @@ bool _isDeclaredUserPath(String path) =>
     path == '/super-admin/users' ||
     path == '/super-admin/users/new' ||
     RegExp(r'^/super-admin/users/\d+(/edit)?$').hasMatch(path);
+
+bool _isDeclaredProductPath(String path) =>
+    path == '/super-admin/products' ||
+    path == '/super-admin/products/new' ||
+    RegExp(r'^/super-admin/products/\d+(/edit)?$').hasMatch(path);
 
 String? _getDashboardPath(List<String> roles, {String? preferredRole}) {
   final assignedRoles = roles.toSet();
