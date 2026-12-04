@@ -56,6 +56,11 @@ class RoleWorkspace {
       route: '/workers',
       icon: Icons.groups_outlined,
       ),
+      (
+      label: 'Workforce Planning',
+      route: '/workforce',
+      icon: Icons.assignment_outlined,
+      ),
     ],
   );
 
@@ -94,6 +99,11 @@ class RoleWorkspace {
       label: 'Workers',
       route: '/workers',
       icon: Icons.groups_outlined,
+      ),
+      (
+      label: 'Workforce Planning',
+      route: '/workforce',
+      icon: Icons.assignment_outlined,
       ),
     ],
   );

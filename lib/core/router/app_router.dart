@@ -19,6 +19,10 @@ import '../../features/products/presentation/product_form_screen.dart';
 import '../../features/workers/presentation/worker_details_screen.dart';
 import '../../features/workers/presentation/worker_directory_screen.dart';
 import '../../features/workers/presentation/worker_form_screen.dart';
+import '../../features/workforce/presentation/workforce_assignment_screen.dart';
+import '../../features/workforce/presentation/workforce_assignment_form_screen.dart';
+import '../../features/workforce/presentation/workforce_history_screen.dart';
+import '../../features/workforce/presentation/workforce_assignment_details_screen.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() {
@@ -104,6 +108,21 @@ final routerProvider = Provider<GoRouter>((ref) {
 
         if (!_isDeclaredWorkerPath(currentPath)) {
           return '/workers';
+        }
+
+        return null;
+      }
+
+      // Workforce management: Super Admin and Plant Coordinator.
+      if (currentPath.startsWith('/workforce')) {
+        final canManageWorkforce =
+            authState.hasRole('SUPER_ADMIN') ||
+                authState.hasRole('PLANT_COORDINATOR');
+
+        if (!canManageWorkforce) return dashboardPath;
+
+        if (!_isDeclaredWorkforcePath(currentPath)) {
+          return '/workforce';
         }
 
         return null;
@@ -308,6 +327,54 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
 
+
+      // Workforce management: Super Admin and Plant Coordinator.
+      GoRoute(
+        path: '/workforce',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: WorkforceAssignmentScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/workforce/assign',
+        builder: (context, state) {
+          final plantId = int.parse(state.uri.queryParameters['plantId']!);
+          final date = state.uri.queryParameters['date']!;
+
+          return AuthenticatedAppShell(
+            child: WorkforceAssignmentFormScreen(
+              plantId: plantId,
+              date: date,
+            ),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/workforce/history',
+        builder: (context, state) {
+          return const AuthenticatedAppShell(
+            child: WorkforceHistoryScreen(),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/workforce/history/:id',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+
+          return AuthenticatedAppShell(
+            child: WorkforceAssignmentDetailsScreen(
+              assignmentId: id,
+            ),
+          );
+        },
+      ),
+
       GoRoute(
         path: '/dispatcher',
         builder: (context, state) {
@@ -373,6 +440,12 @@ bool _isDeclaredWorkerPath(String path) =>
     path == '/workers' ||
         path == '/workers/new' ||
         RegExp(r'^/workers/\d+(/edit)?$').hasMatch(path);
+
+bool _isDeclaredWorkforcePath(String path) =>
+    path == '/workforce' ||
+        path == '/workforce/assign' ||
+        path == '/workforce/history' ||
+        RegExp(r'^/workforce/history/\d+$').hasMatch(path);
 
 String? _getDashboardPath(
     List<String> roles, {
