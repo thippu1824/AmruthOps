@@ -1,3 +1,4 @@
+
 import 'package:dio/dio.dart';
 
 import '../models/app_user.dart';
@@ -21,6 +22,7 @@ class UserApi {
         'direction': query.direction,
       },
     );
+
     return UserPage.fromJson(response.data!);
   }
 
@@ -32,29 +34,51 @@ class UserApi {
   Future<AppUser> create({
     required String username,
     required String displayName,
+    required String employeeCode,
+    required String phoneNumber,
+    required String gender,
+    required String email,
     required String password,
     required List<String> roles,
+    required bool active,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/users',
       data: {
         'username': username.trim(),
         'displayName': displayName.trim(),
+        'employeeCode': employeeCode.trim(),
+        'phoneNumber': phoneNumber.trim(),
+        'gender': gender,
+        'email': email.trim().toLowerCase(),
         'password': password,
         'roles': roles.toSet().toList(growable: false),
+        'active': active,
       },
     );
+
     return AppUser.fromJson(response.data!);
   }
 
-  Future<AppUser> updateDisplayName({
+  Future<AppUser> updateProfile({
     required int id,
     required String displayName,
+    required String employeeCode,
+    required String phoneNumber,
+    required String gender,
+    required String email,
   }) async {
     final response = await _dio.put<Map<String, dynamic>>(
       '/users/$id',
-      data: {'displayName': displayName.trim()},
+      data: {
+        'displayName': displayName.trim(),
+        'employeeCode': employeeCode.trim(),
+        'phoneNumber': phoneNumber.trim(),
+        'gender': gender,
+        'email': email.trim().toLowerCase(),
+      },
     );
+
     return AppUser.fromJson(response.data!);
   }
 
@@ -66,14 +90,19 @@ class UserApi {
       '/users/$id/roles',
       data: {'roles': roles.toSet().toList(growable: false)},
     );
+
     return AppUser.fromJson(response.data!);
   }
 
-  Future<AppUser> updateStatus({required int id, required bool active}) async {
+  Future<AppUser> updateStatus({
+    required int id,
+    required bool active,
+  }) async {
     final response = await _dio.patch<Map<String, dynamic>>(
       '/users/$id/status',
       data: {'active': active},
     );
+
     return AppUser.fromJson(response.data!);
   }
 
@@ -81,6 +110,9 @@ class UserApi {
     required int id,
     required String password,
   }) async {
-    await _dio.patch<void>('/users/$id/password', data: {'password': password});
+    await _dio.patch<void>(
+      '/users/$id/password',
+      data: {'newPassword': password},
+    );
   }
 }

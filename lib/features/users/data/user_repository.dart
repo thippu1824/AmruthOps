@@ -1,3 +1,4 @@
+
 import 'package:dio/dio.dart';
 
 import '../models/app_user.dart';
@@ -18,15 +19,21 @@ class UserRepositoryException implements Exception {
   factory UserRepositoryException.fromDio(DioException error) {
     final response = error.response;
     final data = response?.data;
+
     if (data is Map) {
       final rawFieldErrors = data['fieldErrors'];
       final fieldErrors = <String, String>{};
+
       if (rawFieldErrors is Map) {
         rawFieldErrors.forEach((key, value) {
-          if (key is String && value is String) fieldErrors[key] = value;
+          if (key is String && value is String) {
+            fieldErrors[key] = value;
+          }
         });
       }
+
       final message = data['message'];
+
       if (message is String && message.trim().isNotEmpty) {
         return UserRepositoryException(
           message: message,
@@ -53,36 +60,72 @@ class UserRepository {
 
   final UserApi _api;
 
-  Future<UserPage> list(UserQuery query) => _run(() => _api.list(query));
+  Future<UserPage> list(UserQuery query) =>
+      _run(() => _api.list(query));
 
-  Future<AppUser> get(int id) => _run(() => _api.get(id));
+  Future<AppUser> get(int id) =>
+      _run(() => _api.get(id));
 
   Future<AppUser> create({
     required String username,
     required String displayName,
+    required String employeeCode,
+    required String phoneNumber,
+    required String gender,
+    required String email,
     required String password,
     required List<String> roles,
-  }) => _run(
-    () => _api.create(
-      username: username,
-      displayName: displayName,
-      password: password,
-      roles: roles,
-    ),
-  );
+    required bool active,
+  }) =>
+      _run(
+            () => _api.create(
+          username: username,
+          displayName: displayName,
+          employeeCode: employeeCode,
+          phoneNumber: phoneNumber,
+          gender: gender,
+          email: email,
+          password: password,
+          roles: roles,
+          active: active,
+        ),
+      );
 
-  Future<AppUser> updateDisplayName({
+  Future<AppUser> updateProfile({
     required int id,
     required String displayName,
-  }) => _run(() => _api.updateDisplayName(id: id, displayName: displayName));
+    required String employeeCode,
+    required String phoneNumber,
+    required String gender,
+    required String email,
+  }) =>
+      _run(
+            () => _api.updateProfile(
+          id: id,
+          displayName: displayName,
+          employeeCode: employeeCode,
+          phoneNumber: phoneNumber,
+          gender: gender,
+          email: email,
+        ),
+      );
 
-  Future<AppUser> updateRoles({required int id, required List<String> roles}) =>
+  Future<AppUser> updateRoles({
+    required int id,
+    required List<String> roles,
+  }) =>
       _run(() => _api.updateRoles(id: id, roles: roles));
 
-  Future<AppUser> updateStatus({required int id, required bool active}) =>
+  Future<AppUser> updateStatus({
+    required int id,
+    required bool active,
+  }) =>
       _run(() => _api.updateStatus(id: id, active: active));
 
-  Future<void> resetPassword({required int id, required String password}) =>
+  Future<void> resetPassword({
+    required int id,
+    required String password,
+  }) =>
       _run(() => _api.resetPassword(id: id, password: password));
 
   Future<T> _run<T>(Future<T> Function() operation) async {

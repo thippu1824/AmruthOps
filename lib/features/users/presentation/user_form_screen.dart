@@ -57,9 +57,14 @@ class _UserFormState extends ConsumerState<_UserForm> {
 
   late final TextEditingController _usernameController;
   late final TextEditingController _displayNameController;
+  late final TextEditingController _employeeCodeController;
+  late final TextEditingController _phoneNumberController;
+  late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
 
   final Set<String> _selectedRoles = {};
+
+  String? _gender;
 
   Map<String, String> _fieldErrors = const {};
   String? _submitError;
@@ -82,13 +87,30 @@ class _UserFormState extends ConsumerState<_UserForm> {
       text: widget.user?.displayName,
     );
 
+    _employeeCodeController = TextEditingController(
+      text: widget.user?.employeeCode ?? '',
+    );
+
+    _phoneNumberController = TextEditingController(
+      text: widget.user?.phoneNumber ?? '',
+    );
+
+    _emailController = TextEditingController(
+      text: widget.user?.email ?? '',
+    );
+
     _passwordController = TextEditingController();
+
+    _gender = widget.user?.gender;
   }
 
   @override
   void dispose() {
     _usernameController.dispose();
     _displayNameController.dispose();
+    _employeeCodeController.dispose();
+    _phoneNumberController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -108,14 +130,12 @@ class _UserFormState extends ConsumerState<_UserForm> {
                 AppSectionHeader(
                   title: _editing ? 'Edit user' : 'Create user',
                   subtitle: _editing
-                      ? 'Update this user’s display name.'
+                      ? 'Update this user’s profile information.'
                       : 'Create an account and assign one or more roles.',
                 ),
                 const SizedBox(height: AppSpacing.x5),
-
                 _buildIntroCard(),
                 const SizedBox(height: AppSpacing.x4),
-
                 AppContentCard(
                   child: Form(
                     key: _formKey,
@@ -129,7 +149,6 @@ class _UserFormState extends ConsumerState<_UserForm> {
                             title: 'Account information',
                             subtitle: 'Enter the user’s basic details.',
                           ),
-
                           const SizedBox(height: AppSpacing.x4),
 
                           if (_submitError != null)
@@ -141,42 +160,44 @@ class _UserFormState extends ConsumerState<_UserForm> {
                             _buildReadOnlyUsernameField(),
 
                           const SizedBox(height: AppSpacing.x4),
-
                           _buildDisplayNameField(),
+
+                          const SizedBox(height: AppSpacing.x4),
+                          _buildEmployeeCodeField(),
+
+                          const SizedBox(height: AppSpacing.x4),
+                          _buildPhoneNumberField(),
+
+                          const SizedBox(height: AppSpacing.x4),
+                          _buildGenderField(),
+
+                          const SizedBox(height: AppSpacing.x4),
+                          _buildEmailField(),
 
                           if (!_editing) ...[
                             const SizedBox(height: AppSpacing.x6),
                             const Divider(),
                             const SizedBox(height: AppSpacing.x4),
-
                             _buildSectionHeading(
                               icon: Icons.lock_outline,
                               title: 'Temporary password',
                               subtitle:
                               'Set the initial password for this account.',
                             ),
-
                             const SizedBox(height: AppSpacing.x4),
-
                             _buildPasswordField(),
-
                             const SizedBox(height: AppSpacing.x2),
-
                             _buildPasswordInfo(),
-
                             const SizedBox(height: AppSpacing.x6),
                             const Divider(),
                             const SizedBox(height: AppSpacing.x4),
-
                             _buildSectionHeading(
                               icon: Icons.admin_panel_settings_outlined,
                               title: 'Assign roles',
                               subtitle:
                               'Select at least one role for this user.',
                             ),
-
                             const SizedBox(height: AppSpacing.x3),
-
                             _buildRoleSelection(isWide),
                           ],
 
@@ -191,7 +212,6 @@ class _UserFormState extends ConsumerState<_UserForm> {
                           const SizedBox(height: AppSpacing.x5),
                           const Divider(),
                           const SizedBox(height: AppSpacing.x4),
-
                           _buildActions(isWide),
                         ],
                       ),
@@ -249,8 +269,8 @@ class _UserFormState extends ConsumerState<_UserForm> {
                 const SizedBox(height: AppSpacing.x1),
                 Text(
                   _editing
-                      ? 'Make changes to the display name of this account.'
-                      : 'Add a user account by providing login details and selecting the required roles.',
+                      ? 'Update the profile information for this account.'
+                      : 'Add a user account by providing profile details, login credentials and roles.',
                   style: const TextStyle(
                     fontSize: 13,
                     height: 1.5,
@@ -313,19 +333,34 @@ class _UserFormState extends ConsumerState<_UserForm> {
     );
   }
 
+  InputDecoration _fieldDecoration({
+    required String label,
+    required IconData icon,
+    String? hint,
+    String? errorKey,
+    String? helper,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      helperText: helper,
+      prefixIcon: Icon(icon),
+      errorText: errorKey == null ? null : _fieldErrors[errorKey],
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+    );
+  }
+
   Widget _buildUsernameField() {
     return TextFormField(
       controller: _usernameController,
-      decoration: InputDecoration(
-        labelText: 'Username',
-        hintText: 'For example, supervisor01',
-        prefixIcon: const Icon(Icons.alternate_email),
-        errorText: _fieldErrors['username'],
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        helperText: '3–50 characters. Letters, numbers, dots, _ and -.',
-        alignLabelWithHint: true,
+      decoration: _fieldDecoration(
+        label: 'Username',
+        hint: 'For example, supervisor01',
+        icon: Icons.alternate_email,
+        errorKey: 'username',
+        helper: '3–50 characters. Letters, numbers, dots, _ and -.',
       ),
       maxLength: 50,
       validator: _validateUsername,
@@ -356,14 +391,11 @@ class _UserFormState extends ConsumerState<_UserForm> {
   Widget _buildDisplayNameField() {
     return TextFormField(
       controller: _displayNameController,
-      decoration: InputDecoration(
-        labelText: 'Display name',
-        hintText: 'Enter full name',
-        prefixIcon: const Icon(Icons.badge_outlined),
-        errorText: _fieldErrors['displayName'],
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+      decoration: _fieldDecoration(
+        label: 'Display name',
+        hint: 'Enter full name',
+        icon: Icons.badge_outlined,
+        errorKey: 'displayName',
       ),
       maxLength: 100,
       textCapitalization: TextCapitalization.words,
@@ -371,12 +403,112 @@ class _UserFormState extends ConsumerState<_UserForm> {
         if (value == null || value.trim().isEmpty) {
           return 'Enter a display name.';
         }
-        if (value.length > 100) {
+        if (value.trim().length > 100) {
           return 'Display name must be 100 characters or fewer.';
         }
         return null;
       },
       onChanged: (_) => _clearFieldError('displayName'),
+    );
+  }
+
+  Widget _buildEmployeeCodeField() {
+    return TextFormField(
+      controller: _employeeCodeController,
+      decoration: _fieldDecoration(
+        label: 'Employee code',
+        hint: 'For example, EMP1001',
+        icon: Icons.confirmation_number_outlined,
+        errorKey: 'employeeCode',
+      ),
+      maxLength: 30,
+      textCapitalization: TextCapitalization.characters,
+      validator: (value) {
+        final code = value?.trim() ?? '';
+        if (code.isEmpty) return 'Enter an employee code.';
+        if (code.length > 30) {
+          return 'Employee code must be 30 characters or fewer.';
+        }
+        return null;
+      },
+      onChanged: (_) => _clearFieldError('employeeCode'),
+    );
+  }
+
+  Widget _buildPhoneNumberField() {
+    return TextFormField(
+      controller: _phoneNumberController,
+      decoration: _fieldDecoration(
+        label: 'Phone number',
+        hint: 'Enter phone number',
+        icon: Icons.phone_outlined,
+        errorKey: 'phoneNumber',
+      ),
+      keyboardType: TextInputType.phone,
+      maxLength: 20,
+      validator: (value) {
+        final phone = value?.trim() ?? '';
+        if (phone.isEmpty) return 'Enter a phone number.';
+        if (phone.length > 20) {
+          return 'Phone number must be 20 characters or fewer.';
+        }
+        return null;
+      },
+      onChanged: (_) => _clearFieldError('phoneNumber'),
+    );
+  }
+
+  Widget _buildGenderField() {
+    return DropdownButtonFormField<String>(
+      value: _gender,
+      decoration: _fieldDecoration(
+        label: 'Gender',
+        icon: Icons.people_outline,
+        errorKey: 'gender',
+      ),
+      items: const [
+        DropdownMenuItem(value: 'MALE', child: Text('Male')),
+        DropdownMenuItem(value: 'FEMALE', child: Text('Female')),
+        DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+      ],
+      validator: (value) =>
+      value == null ? 'Select a gender.' : null,
+      onChanged: _saving
+          ? null
+          : (value) {
+        setState(() {
+          _gender = value;
+          _fieldErrors = {..._fieldErrors}..remove('gender');
+          _submitError = null;
+        });
+      },
+    );
+  }
+
+  Widget _buildEmailField() {
+    return TextFormField(
+      controller: _emailController,
+      decoration: _fieldDecoration(
+        label: 'Email address',
+        hint: 'name@example.com',
+        icon: Icons.email_outlined,
+        errorKey: 'email',
+      ),
+      keyboardType: TextInputType.emailAddress,
+      textCapitalization: TextCapitalization.none,
+      maxLength: 150,
+      validator: (value) {
+        final email = value?.trim() ?? '';
+        if (email.isEmpty) return 'Enter an email address.';
+        if (email.length > 150) {
+          return 'Email must be 150 characters or fewer.';
+        }
+        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+          return 'Enter a valid email address.';
+        }
+        return null;
+      },
+      onChanged: (_) => _clearFieldError('email'),
     );
   }
 
@@ -494,9 +626,7 @@ class _UserFormState extends ConsumerState<_UserForm> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected
-                  ? AppColors.primary
-                  : AppColors.outline,
+              color: selected ? AppColors.primary : AppColors.outline,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -591,9 +721,7 @@ class _UserFormState extends ConsumerState<_UserForm> {
   Widget _buildActions(bool isWide) {
     final saveButton = AppPrimaryButton(
       label: _editing ? 'Save changes' : 'Create user',
-      icon: _editing
-          ? Icons.save_outlined
-          : Icons.person_add_alt_1,
+      icon: _editing ? Icons.save_outlined : Icons.person_add_alt_1,
       isLoading: _saving,
       onPressed: _saving ? null : _save,
     );
@@ -667,9 +795,13 @@ class _UserFormState extends ConsumerState<_UserForm> {
 
     try {
       if (_editing) {
-        await repository.updateDisplayName(
+        await repository.updateProfile(
           id: widget.user!.id,
           displayName: _displayNameController.text,
+          employeeCode: _employeeCodeController.text,
+          phoneNumber: _phoneNumberController.text,
+          gender: _gender!,
+          email: _emailController.text,
         );
 
         ref.invalidate(userDetailsProvider(widget.user!.id));
@@ -682,8 +814,13 @@ class _UserFormState extends ConsumerState<_UserForm> {
         await repository.create(
           username: _usernameController.text,
           displayName: _displayNameController.text,
+          employeeCode: _employeeCodeController.text,
+          phoneNumber: _phoneNumberController.text,
+          gender: _gender!,
+          email: _emailController.text,
           password: _passwordController.text,
           roles: _selectedRoles.toList(growable: false),
+          active: true,
         );
 
         ref.invalidate(userPageProvider);

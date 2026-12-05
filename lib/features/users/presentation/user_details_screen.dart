@@ -10,7 +10,6 @@ import '../../../shared/widgets/app_async_states.dart';
 import '../../../shared/widgets/app_buttons.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
-import '../../../shared/widgets/app_status_badge.dart';
 import '../data/user_repository.dart';
 import '../models/app_user.dart';
 import '../models/user_roles.dart';
@@ -190,7 +189,6 @@ class UserDetailsScreen extends ConsumerWidget {
     }
   }
 
-
   Future<void> _resetPassword(
       BuildContext context,
       WidgetRef ref,
@@ -283,7 +281,6 @@ class UserDetailsScreen extends ConsumerWidget {
     }
   }
 
-
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -312,11 +309,27 @@ class _UserDetails extends StatelessWidget {
   final VoidCallback onStatus;
   final VoidCallback onResetPassword;
 
+  String _formatGender(String? gender) {
+    switch (gender?.toUpperCase()) {
+      case 'MALE':
+        return 'Male';
+      case 'FEMALE':
+        return 'Female';
+      case 'OTHER':
+        return 'Other';
+      default:
+        return 'Not available';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 750;
+        final cardWidth = isWide
+            ? (constraints.maxWidth - AppSpacing.x3) / 2
+            : constraints.maxWidth;
 
         return Center(
           child: ConstrainedBox(
@@ -338,50 +351,67 @@ class _UserDetails extends StatelessWidget {
                 _sectionHeading(
                   icon: Icons.person_outline,
                   title: 'Account information',
-                  subtitle: 'User identity and account details.',
+                  subtitle: 'Personal and account details.',
                 ),
 
                 const SizedBox(height: AppSpacing.x3),
 
-                if (isWide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _InfoCard(
-                          icon: Icons.alternate_email,
-                          label: 'Username',
-                          value: user.username,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.x3),
-                      Expanded(
-                        child: _InfoCard(
-                          icon: Icons.calendar_today_outlined,
-                          label: 'Account created',
-                          value: MaterialLocalizations.of(context)
-                              .formatMediumDate(user.createdAt.toLocal()),
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  Column(
-                    children: [
-                      _InfoCard(
-                        icon: Icons.alternate_email,
-                        label: 'Username',
-                        value: user.username,
-                      ),
-                      const SizedBox(height: AppSpacing.x3),
-                      _InfoCard(
-                        icon: Icons.calendar_today_outlined,
-                        label: 'Account created',
-                        value: MaterialLocalizations.of(context)
-                            .formatMediumDate(user.createdAt.toLocal()),
-                      ),
-                    ],
-                  ),
+                Wrap(
+                  spacing: AppSpacing.x3,
+                  runSpacing: AppSpacing.x3,
+                  children: [
+                    _InfoCard(
+                      icon: Icons.badge_outlined,
+                      label: 'Display name',
+                      value: user.displayName,
+                      width: cardWidth,
+                    ),
+                    _InfoCard(
+                      icon: Icons.alternate_email,
+                      label: 'Username',
+                      value: user.username,
+                      width: cardWidth,
+                    ),
+                    _InfoCard(
+                      icon: Icons.confirmation_number_outlined,
+                      label: 'Employee code',
+                      value: user.employeeCode ?? 'Not available',
+                      width: cardWidth,
+                    ),
+                    _InfoCard(
+                      icon: Icons.phone_outlined,
+                      label: 'Phone number',
+                      value: user.phoneNumber ?? 'Not available',
+                      width: cardWidth,
+                    ),
+                    _InfoCard(
+                      icon: Icons.person_outline,
+                      label: 'Gender',
+                      value: _formatGender(user.gender),
+                      width: cardWidth,
+                    ),
+                    _InfoCard(
+                      icon: Icons.email_outlined,
+                      label: 'Email',
+                      value: user.email ?? 'Not available',
+                      width: cardWidth,
+                    ),
+                    _InfoCard(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Account created',
+                      value: MaterialLocalizations.of(context)
+                          .formatMediumDate(user.createdAt.toLocal()),
+                      width: cardWidth,
+                    ),
+                    _InfoCard(
+                      icon: Icons.update_outlined,
+                      label: 'Last updated',
+                      value: MaterialLocalizations.of(context)
+                          .formatMediumDate(user.updatedAt.toLocal()),
+                      width: cardWidth,
+                    ),
+                  ],
+                ),
 
                 const SizedBox(height: AppSpacing.x5),
 
@@ -587,55 +617,60 @@ class _InfoCard extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    required this.width,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
-    return AppContentCard(
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.x2),
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(10),
+    return SizedBox(
+      width: width,
+      child: AppContentCard(
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.x2),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                color: AppColors.primary,
+                size: 21,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.primary,
-              size: 21,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.x3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+            const SizedBox(width: AppSpacing.x3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(height: AppSpacing.x2),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      color: AppColors.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -754,7 +789,7 @@ class _ActionsCard extends StatelessWidget {
               runSpacing: AppSpacing.x3,
               children: [
                 AppPrimaryButton(
-                  label: 'Edit display name',
+                  label: 'Edit user profile',
                   icon: Icons.edit_outlined,
                   onPressed: onEdit,
                 ),
@@ -782,7 +817,7 @@ class _ActionsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppPrimaryButton(
-                  label: 'Edit display name',
+                  label: 'Edit user profile',
                   icon: Icons.edit_outlined,
                   onPressed: onEdit,
                 ),
@@ -813,4 +848,3 @@ class _ActionsCard extends StatelessWidget {
     );
   }
 }
-

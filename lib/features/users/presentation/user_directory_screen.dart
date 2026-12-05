@@ -30,6 +30,7 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
 
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
+
   String _search = '';
   String? _role;
   bool? _active;
@@ -54,8 +55,10 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
 
   void _searchChanged(String value) {
     _searchDebounce?.cancel();
+
     _searchDebounce = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
+
       setState(() {
         _search = value.trim();
         _page = 0;
@@ -75,6 +78,7 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
           title: 'Users',
           subtitle: 'Create accounts and manage access for your team.',
         ),
+
         const SizedBox(height: AppSpacing.x4),
 
         // Responsive Create User button.
@@ -122,7 +126,9 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
                       : null,
                 ),
               ),
+
               const SizedBox(height: AppSpacing.x3),
+
               LayoutBuilder(
                 builder: (context, constraints) {
                   final isMobile = constraints.maxWidth < 600;
@@ -131,9 +137,7 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SizedBox(
-                        width: isMobile
-                            ? double.infinity
-                            : 240,
+                        width: isMobile ? double.infinity : 240,
                         child: DropdownButtonFormField<String>(
                           initialValue: _role ?? '',
                           isExpanded: true,
@@ -160,7 +164,9 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
                           }),
                         ),
                       ),
+
                       const SizedBox(height: AppSpacing.x3),
+
                       Wrap(
                         spacing: AppSpacing.x2,
                         runSpacing: AppSpacing.x2,
@@ -320,6 +326,7 @@ class _UserResults extends StatelessWidget {
             ],
           ),
         ),
+
         const SizedBox(height: AppSpacing.x3),
 
         for (final user in page.content) ...[
@@ -334,8 +341,6 @@ class _UserResults extends StatelessWidget {
           const SizedBox(height: AppSpacing.x2),
           LayoutBuilder(
             builder: (context, constraints) {
-              final isMobile = constraints.maxWidth < 380;
-
               return Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -377,8 +382,42 @@ class _UserTile extends StatelessWidget {
   final AppUser user;
   final VoidCallback onTap;
 
+  String _formatGender(String? gender) {
+    switch (gender?.toUpperCase()) {
+      case 'MALE':
+        return 'Male';
+      case 'FEMALE':
+        return 'Female';
+      case 'OTHER':
+        return 'Other';
+      default:
+        return '';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final profileDetails = <Widget>[];
+
+    void addDetail(IconData icon, String? value) {
+      if (value == null || value.trim().isEmpty) return;
+
+      profileDetails.add(
+        _UserMeta(
+          icon: icon,
+          value: value.trim(),
+        ),
+      );
+    }
+
+    addDetail(Icons.badge_outlined, user.employeeCode);
+    addDetail(Icons.phone_outlined, user.phoneNumber);
+    addDetail(Icons.email_outlined, user.email);
+    addDetail(
+      Icons.person_outline_rounded,
+      _formatGender(user.gender),
+    );
+
     return AppContentCard(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.x4),
@@ -400,7 +439,9 @@ class _UserTile extends StatelessWidget {
                   ),
                 ),
               ),
+
               const SizedBox(width: AppSpacing.x3),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +467,9 @@ class _UserTile extends StatelessWidget {
                   ],
                 ),
               ),
+
               const SizedBox(width: AppSpacing.x2),
+
               AppStatusBadge(
                 label: user.active ? 'Active' : 'Inactive',
                 tone: user.active
@@ -435,13 +478,30 @@ class _UserTile extends StatelessWidget {
               ),
             ],
           ),
-          if (user.roles.isNotEmpty) ...[
+
+          if (profileDetails.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.x3),
             const Divider(
               height: 1,
               color: AppColors.outline,
             ),
             const SizedBox(height: AppSpacing.x3),
+            Wrap(
+              spacing: AppSpacing.x4,
+              runSpacing: AppSpacing.x3,
+              children: profileDetails,
+            ),
+          ],
+
+          if (user.roles.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.x3),
+            if (profileDetails.isEmpty)
+              const Divider(
+                height: 1,
+                color: AppColors.outline,
+              ),
+            if (profileDetails.isEmpty)
+              const SizedBox(height: AppSpacing.x3),
             Wrap(
               spacing: AppSpacing.x2,
               runSpacing: AppSpacing.x2,
@@ -454,7 +514,9 @@ class _UserTile extends StatelessWidget {
               ],
             ),
           ],
+
           const SizedBox(height: AppSpacing.x2),
+
           Align(
             alignment: Alignment.centerRight,
             child: Row(
@@ -474,6 +536,43 @@ class _UserTile extends StatelessWidget {
                   color: AppColors.primary,
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UserMeta extends StatelessWidget {
+  const _UserMeta({
+    required this.icon,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 240,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: AppColors.textMuted,
+          ),
+          const SizedBox(width: AppSpacing.x2),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.textMuted,
+              ),
             ),
           ),
         ],
