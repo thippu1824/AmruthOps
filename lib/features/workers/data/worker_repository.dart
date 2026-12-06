@@ -61,8 +61,20 @@ class WorkerRepository {
 
   final WorkerApi _api;
 
-  Future<WorkerPage> list(WorkerQuery query) =>
-      _run(() => _api.list(query));
+
+  Future<WorkerPage> list(
+      WorkerQuery query, {
+        String? gender,
+        String? labourOrigin,
+      }) =>
+      _run(
+            () => _api.list(
+          query,
+          gender: gender,
+          labourOrigin: labourOrigin,
+        ),
+      );
+
 
   Future<Worker> get(int id) => _run(() => _api.get(id));
 

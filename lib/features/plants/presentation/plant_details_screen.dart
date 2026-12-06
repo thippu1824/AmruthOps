@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,6 +41,9 @@ class PlantDetailsScreen extends ConsumerWidget {
       data: (plant) => _PlantDetails(
         plant: plant,
         onEdit: () => context.push('/super-admin/plants/$plantId/edit'),
+        onManageDefaultTeam: () {
+          context.push('/super-admin/plants/$plantId/default-team');
+        },
         onStatusChanged: (active) async {
           await _changeStatus(context, ref, plant, active);
         },
@@ -48,11 +52,11 @@ class PlantDetailsScreen extends ConsumerWidget {
   }
 
   Future<void> _changeStatus(
-    BuildContext context,
-    WidgetRef ref,
-    Plant plant,
-    bool active,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      Plant plant,
+      bool active,
+      ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -103,11 +107,13 @@ class _PlantDetails extends StatelessWidget {
   const _PlantDetails({
     required this.plant,
     required this.onEdit,
+    required this.onManageDefaultTeam,
     required this.onStatusChanged,
   });
 
   final Plant plant;
   final VoidCallback onEdit;
+  final VoidCallback onManageDefaultTeam;
   final ValueChanged<bool> onStatusChanged;
 
   @override
@@ -216,6 +222,13 @@ class _PlantDetails extends StatelessWidget {
                         label: 'Edit plant details',
                         icon: Icons.edit_outlined,
                         onPressed: onEdit,
+                        expand: true,
+                      ),
+                      const SizedBox(height: AppSpacing.x3),
+                      AppPrimaryButton(
+                        label: 'Manage Default Team',
+                        icon: Icons.groups_outlined,
+                        onPressed: onManageDefaultTeam,
                         expand: true,
                       ),
                       const SizedBox(height: AppSpacing.x3),

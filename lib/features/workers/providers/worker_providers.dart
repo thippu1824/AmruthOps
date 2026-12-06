@@ -19,6 +19,23 @@ final workerPageProvider = FutureProvider.family<WorkerPage, WorkerQuery>(
       (ref, query) => ref.watch(workerRepositoryProvider).list(query),
 );
 
+/// Request parameters for filtered worker lists.
+typedef FilteredWorkerQuery = ({
+WorkerQuery query,
+String? gender,
+String? labourOrigin,
+});
+
+/// Used by screens that need gender and labour-origin filtering.
+final filteredWorkerPageProvider =
+FutureProvider.family<WorkerPage, FilteredWorkerQuery>(
+      (ref, request) => ref.watch(workerRepositoryProvider).list(
+    request.query,
+    gender: request.gender,
+    labourOrigin: request.labourOrigin,
+  ),
+);
+
 final workerDetailsProvider = FutureProvider.family<Worker, int>(
       (ref, id) => ref.watch(workerRepositoryProvider).get(id),
 );

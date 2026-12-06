@@ -10,6 +10,7 @@ import '../../features/dashboard/presentation/role_landing_screen.dart';
 import '../../features/plants/presentation/plant_details_screen.dart';
 import '../../features/plants/presentation/plant_directory_screen.dart';
 import '../../features/plants/presentation/plant_form_screen.dart';
+import '../../features/default_team/presentation/default_team_screen.dart';
 import '../../features/users/presentation/user_details_screen.dart';
 import '../../features/users/presentation/user_directory_screen.dart';
 import '../../features/users/presentation/user_form_screen.dart';
@@ -74,27 +75,33 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Plant management: Super Admin only.
       if (currentPath.startsWith('/super-admin/plants')) {
         if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
+
         if (!_isDeclaredPlantPath(currentPath)) {
           return '/super-admin/plants';
         }
+
         return null;
       }
 
       // User management: Super Admin only.
       if (currentPath.startsWith('/super-admin/users')) {
         if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
+
         if (!_isDeclaredUserPath(currentPath)) {
           return '/super-admin/users';
         }
+
         return null;
       }
 
       // Product management: Super Admin only.
       if (currentPath.startsWith('/super-admin/products')) {
         if (!authState.hasRole('SUPER_ADMIN')) return dashboardPath;
+
         if (!_isDeclaredProductPath(currentPath)) {
           return '/super-admin/products';
         }
+
         return null;
       }
 
@@ -194,8 +201,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/plants/:id/edit',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: PlantFormScreen(plantId: id),
+          );
+        },
+      ),
+
+      // Plant default team.
+      GoRoute(
+        path: '/super-admin/plants/:id/default-team',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+
+          return AuthenticatedAppShell(
+            child: DefaultTeamScreen(plantId: id),
           );
         },
       ),
@@ -204,6 +224,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/plants/:id',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: PlantDetailsScreen(plantId: id),
           );
@@ -233,6 +254,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/users/:id/edit',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: UserFormScreen(userId: id),
           );
@@ -243,6 +265,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/users/:id',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: UserDetailsScreen(userId: id),
           );
@@ -272,6 +295,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/products/:id/edit',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: ProductFormScreen(productId: id),
           );
@@ -282,6 +306,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/super-admin/products/:id',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: ProductDetailsScreen(productId: id),
           );
@@ -311,6 +336,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/workers/:id/edit',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: WorkerFormScreen(workerId: id),
           );
@@ -321,12 +347,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/workers/:id',
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
+
           return AuthenticatedAppShell(
             child: WorkerDetailsScreen(workerId: id),
           );
         },
       ),
-
 
       // Workforce management: Super Admin and Plant Coordinator.
       GoRoute(
@@ -341,7 +367,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/workforce/assign',
         builder: (context, state) {
-          final plantId = int.parse(state.uri.queryParameters['plantId']!);
+          final plantId = int.parse(
+            state.uri.queryParameters['plantId']!,
+          );
           final date = state.uri.queryParameters['date']!;
 
           return AuthenticatedAppShell(
@@ -424,7 +452,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 bool _isDeclaredPlantPath(String path) =>
     path == '/super-admin/plants' ||
         path == '/super-admin/plants/new' ||
-        RegExp(r'^/super-admin/plants/\d+(/edit)?$').hasMatch(path);
+        RegExp(
+          r'^/super-admin/plants/\d+(/edit|/default-team)?$',
+        ).hasMatch(path);
 
 bool _isDeclaredUserPath(String path) =>
     path == '/super-admin/users' ||

@@ -9,7 +9,11 @@ class WorkerApi {
 
   final Dio _dio;
 
-  Future<WorkerPage> list(WorkerQuery query) async {
+  Future<WorkerPage> list(
+      WorkerQuery query, {
+        String? gender,
+        String? labourOrigin,
+      }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/workers',
       queryParameters: {
@@ -18,6 +22,8 @@ class WorkerApi {
         if (query.search.trim().isNotEmpty)
           'search': query.search.trim(),
         if (query.active != null) 'active': query.active,
+        if (gender != null) 'gender': gender,
+        if (labourOrigin != null) 'labourOrigin': labourOrigin,
         'sortBy': query.sortBy,
         'direction': query.direction,
       },
@@ -95,13 +101,14 @@ class WorkerApi {
       String? mobileNumber,
       String gender,
       String labourOrigin,
-      ) => {
-    'employeeCode': employeeCode.trim(),
-    'workerName': workerName.trim(),
-    'mobileNumber': mobileNumber?.trim().isEmpty == true
-        ? null
-        : mobileNumber?.trim(),
-    'gender': gender,
-    'labourOrigin': labourOrigin,
-  };
+      ) =>
+      {
+        'employeeCode': employeeCode.trim(),
+        'workerName': workerName.trim(),
+        'mobileNumber': mobileNumber?.trim().isEmpty == true
+            ? null
+            : mobileNumber?.trim(),
+        'gender': gender,
+        'labourOrigin': labourOrigin,
+      };
 }
