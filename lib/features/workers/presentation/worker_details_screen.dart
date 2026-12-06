@@ -120,6 +120,30 @@ class _WorkerDetails extends StatelessWidget {
   final VoidCallback onEdit;
   final ValueChanged<bool> onStatusChanged;
 
+  String _genderLabel(String? gender) {
+    switch (gender?.toUpperCase()) {
+      case 'MALE':
+        return 'Male';
+      case 'FEMALE':
+        return 'Female';
+      case 'OTHER':
+        return 'Other';
+      default:
+        return 'Not provided';
+    }
+  }
+
+  String _labourOriginLabel(String? labourOrigin) {
+    switch (labourOrigin?.toUpperCase()) {
+      case 'LOCAL':
+        return 'Local';
+      case 'OTHER_STATE':
+        return 'Other State';
+      default:
+        return 'Not provided';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -157,7 +181,7 @@ class _WorkerDetails extends StatelessWidget {
 
                 const SizedBox(height: AppSpacing.x3),
 
-                if (isWide)
+                if (isWide) ...[
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -179,25 +203,63 @@ class _WorkerDetails extends StatelessWidget {
                         ),
                       ),
                     ],
-                  )
-                else
-                  Column(
+                  ),
+
+                  const SizedBox(height: AppSpacing.x3),
+
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _WorkerInfoCard(
-                        icon: Icons.badge_outlined,
-                        label: 'Employee code',
-                        value: worker.employeeCode,
+                      Expanded(
+                        child: _WorkerInfoCard(
+                          icon: Icons.person_outline,
+                          label: 'Gender',
+                          value: _genderLabel(worker.gender),
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.x3),
-                      _WorkerInfoCard(
-                        icon: Icons.phone_outlined,
-                        label: 'Mobile number',
-                        value: worker.mobileNumber?.isNotEmpty == true
-                            ? worker.mobileNumber!
-                            : 'Not provided',
+                      const SizedBox(width: AppSpacing.x3),
+                      Expanded(
+                        child: _WorkerInfoCard(
+                          icon: Icons.location_on_outlined,
+                          label: 'Labour origin',
+                          value: _labourOriginLabel(worker.labourOrigin),
+                        ),
                       ),
                     ],
                   ),
+                ] else ...[
+                  _WorkerInfoCard(
+                    icon: Icons.badge_outlined,
+                    label: 'Employee code',
+                    value: worker.employeeCode,
+                  ),
+
+                  const SizedBox(height: AppSpacing.x3),
+
+                  _WorkerInfoCard(
+                    icon: Icons.phone_outlined,
+                    label: 'Mobile number',
+                    value: worker.mobileNumber?.isNotEmpty == true
+                        ? worker.mobileNumber!
+                        : 'Not provided',
+                  ),
+
+                  const SizedBox(height: AppSpacing.x3),
+
+                  _WorkerInfoCard(
+                    icon: Icons.person_outline,
+                    label: 'Gender',
+                    value: _genderLabel(worker.gender),
+                  ),
+
+                  const SizedBox(height: AppSpacing.x3),
+
+                  _WorkerInfoCard(
+                    icon: Icons.location_on_outlined,
+                    label: 'Labour origin',
+                    value: _labourOriginLabel(worker.labourOrigin),
+                  ),
+                ],
 
                 const SizedBox(height: AppSpacing.x3),
 

@@ -70,12 +70,16 @@ class WorkerRepository {
     required String employeeCode,
     required String workerName,
     String? mobileNumber,
+    required String gender,
+    required String labourOrigin,
   }) =>
       _run(
             () => _api.create(
           employeeCode: employeeCode,
           workerName: workerName,
           mobileNumber: mobileNumber,
+          gender: gender,
+          labourOrigin: labourOrigin,
         ),
       );
 
@@ -84,6 +88,8 @@ class WorkerRepository {
     required String employeeCode,
     required String workerName,
     String? mobileNumber,
+    required String gender,
+    required String labourOrigin,
   }) =>
       _run(
             () => _api.update(
@@ -91,6 +97,8 @@ class WorkerRepository {
           employeeCode: employeeCode,
           workerName: workerName,
           mobileNumber: mobileNumber,
+          gender: gender,
+          labourOrigin: labourOrigin,
         ),
       );
 

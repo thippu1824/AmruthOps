@@ -364,7 +364,7 @@ class _WorkerResults extends StatelessWidget {
                 crossAxisCount: columns,
                 crossAxisSpacing: AppSpacing.x3,
                 mainAxisSpacing: AppSpacing.x3,
-                mainAxisExtent: 126,
+                mainAxisExtent: 150,
               ),
               itemBuilder: (context, index) {
                 final worker = page.content[index];
@@ -400,6 +400,30 @@ class _WorkerListTile extends StatelessWidget {
 
   final Worker worker;
   final VoidCallback onTap;
+
+  String _genderLabel(String? gender) {
+    switch (gender?.toUpperCase()) {
+      case 'MALE':
+        return 'Male';
+      case 'FEMALE':
+        return 'Female';
+      case 'OTHER':
+        return 'Other';
+      default:
+        return 'Not provided';
+    }
+  }
+
+  String _labourOriginLabel(String? origin) {
+    switch (origin?.toUpperCase()) {
+      case 'LOCAL':
+        return 'Local';
+      case 'OTHER_STATE':
+        return 'Other State';
+      default:
+        return 'Not provided';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -457,6 +481,21 @@ class _WorkerListTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.x1),
+                Wrap(
+                  spacing: AppSpacing.x1,
+                  runSpacing: AppSpacing.x1,
+                  children: [
+                    _WorkerInfoChip(
+                      icon: Icons.person_outline_rounded,
+                      label: _genderLabel(worker.gender),
+                    ),
+                    _WorkerInfoChip(
+                      icon: Icons.location_on_outlined,
+                      label: _labourOriginLabel(worker.labourOrigin),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.x1),
                 Text(
                   worker.mobileNumber?.isNotEmpty == true
                       ? worker.mobileNumber!
@@ -488,6 +527,48 @@ class _WorkerListTile extends StatelessWidget {
                 color: AppColors.textMuted,
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkerInfoChip extends StatelessWidget {
+  const _WorkerInfoChip({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 7,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 12,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.primaryDark,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

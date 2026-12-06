@@ -38,6 +38,8 @@ class WorkerApi {
     required String employeeCode,
     required String workerName,
     String? mobileNumber,
+    required String gender,
+    required String labourOrigin,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/workers',
@@ -45,6 +47,8 @@ class WorkerApi {
         employeeCode,
         workerName,
         mobileNumber,
+        gender,
+        labourOrigin,
       ),
     );
 
@@ -56,6 +60,8 @@ class WorkerApi {
     required String employeeCode,
     required String workerName,
     String? mobileNumber,
+    required String gender,
+    required String labourOrigin,
   }) async {
     final response = await _dio.put<Map<String, dynamic>>(
       '/workers/$id',
@@ -63,6 +69,8 @@ class WorkerApi {
         employeeCode,
         workerName,
         mobileNumber,
+        gender,
+        labourOrigin,
       ),
     );
 
@@ -85,11 +93,15 @@ class WorkerApi {
       String employeeCode,
       String workerName,
       String? mobileNumber,
+      String gender,
+      String labourOrigin,
       ) => {
     'employeeCode': employeeCode.trim(),
     'workerName': workerName.trim(),
     'mobileNumber': mobileNumber?.trim().isEmpty == true
         ? null
         : mobileNumber?.trim(),
+    'gender': gender,
+    'labourOrigin': labourOrigin,
   };
 }

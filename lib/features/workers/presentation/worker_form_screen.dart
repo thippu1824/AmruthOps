@@ -61,6 +61,8 @@ class _WorkerFormState extends ConsumerState<_WorkerForm> {
 
   Map<String, String> _fieldErrors = const {};
   String? _submitError;
+  String? _gender;
+  String? _labourOrigin;
   bool _saving = false;
 
   bool get _editing => widget.worker != null;
@@ -80,6 +82,9 @@ class _WorkerFormState extends ConsumerState<_WorkerForm> {
     _mobileController = TextEditingController(
       text: widget.worker?.mobileNumber,
     );
+
+    _gender = widget.worker?.gender;
+    _labourOrigin = widget.worker?.labourOrigin;
   }
 
   @override
@@ -252,6 +257,7 @@ class _WorkerFormState extends ConsumerState<_WorkerForm> {
           const Divider(color: AppColors.outline),
           const SizedBox(height: AppSpacing.x4),
 
+          // Employee code
           _buildFieldLabel('Employee code', required: true),
           const SizedBox(height: AppSpacing.x2),
           TextFormField(
@@ -270,6 +276,7 @@ class _WorkerFormState extends ConsumerState<_WorkerForm> {
 
           const SizedBox(height: AppSpacing.x3),
 
+          // Worker name
           _buildFieldLabel('Worker name', required: true),
           const SizedBox(height: AppSpacing.x2),
           TextFormField(
@@ -298,21 +305,93 @@ class _WorkerFormState extends ConsumerState<_WorkerForm> {
 
           const SizedBox(height: AppSpacing.x3),
 
+          // Gender
+          _buildFieldLabel('Gender', required: true),
+          const SizedBox(height: AppSpacing.x2),
+          DropdownButtonFormField<String>(
+            value: _gender,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.person_outline_rounded),
+              hintText: 'Select gender',
+              errorText: _fieldErrors['gender'],
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'MALE',
+                child: Text('Male'),
+              ),
+              DropdownMenuItem(
+                value: 'FEMALE',
+                child: Text('Female'),
+              ),
+              DropdownMenuItem(
+                value: 'OTHER',
+                child: Text('Other'),
+              ),
+            ],
+            validator: (value) =>
+            value == null ? 'Please select gender.' : null,
+            onChanged: (value) {
+              setState(() {
+                _gender = value;
+                _clearFieldError('gender');
+              });
+            },
+          ),
+
+          const SizedBox(height: AppSpacing.x3),
+
+          // Labour origin
+          _buildFieldLabel('Labour origin', required: true),
+          const SizedBox(height: AppSpacing.x2),
+          DropdownButtonFormField<String>(
+            value: _labourOrigin,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.location_on_outlined),
+              hintText: 'Select labour origin',
+              errorText: _fieldErrors['labourOrigin'],
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'LOCAL',
+                child: Text('Local'),
+              ),
+              DropdownMenuItem(
+                value: 'OTHER_STATE',
+                child: Text('Other State'),
+              ),
+            ],
+            validator: (value) =>
+            value == null ? 'Please select labour origin.' : null,
+            onChanged: (value) {
+              setState(() {
+                _labourOrigin = value;
+                _clearFieldError('labourOrigin');
+              });
+            },
+          ),
+
+          const SizedBox(height: AppSpacing.x3),
+
+          // Mobile number
           _buildFieldLabel('Mobile number'),
           const SizedBox(height: AppSpacing.x2),
           TextFormField(
             controller: _mobileController,
             decoration: InputDecoration(
-              hintText: 'Enter mobile number',
+              hintText: 'Enter 10-digit mobile number',
               prefixIcon: const Icon(Icons.phone_outlined),
               errorText: _fieldErrors['mobileNumber'],
-              helperText: 'Optional. Maximum 30 characters.',
+              helperText: 'Optional. Must contain exactly 10 digits.',
             ),
-            keyboardType: TextInputType.phone,
-            maxLength: 30,
+            keyboardType: TextInputType.number,
+            maxLength: 10,
             validator: (value) {
-              if (value != null && value.trim().length > 30) {
-                return 'Mobile number must be 30 characters or fewer.';
+              final mobile = value?.trim() ?? '';
+
+              if (mobile.isNotEmpty &&
+                  !RegExp(r'^\d{10}$').hasMatch(mobile)) {
+                return 'Enter a valid 10-digit mobile number.';
               }
 
               return null;
@@ -485,6 +564,8 @@ class _WorkerFormState extends ConsumerState<_WorkerForm> {
           employeeCode: _codeController.text.trim(),
           workerName: _nameController.text.trim(),
           mobileNumber: mobileNumber.isEmpty ? null : mobileNumber,
+          gender: _gender!,
+          labourOrigin: _labourOrigin!,
         );
 
         ref.invalidate(workerDetailsProvider(widget.worker!.id));
@@ -493,6 +574,8 @@ class _WorkerFormState extends ConsumerState<_WorkerForm> {
           employeeCode: _codeController.text.trim(),
           workerName: _nameController.text.trim(),
           mobileNumber: mobileNumber.isEmpty ? null : mobileNumber,
+          gender: _gender!,
+          labourOrigin: _labourOrigin!,
         );
       }
 
