@@ -66,12 +66,14 @@ class WorkerRepository {
       WorkerQuery query, {
         String? gender,
         String? labourOrigin,
+        bool? availableForDefaultTeam,
       }) =>
       _run(
             () => _api.list(
           query,
           gender: gender,
           labourOrigin: labourOrigin,
+          availableForDefaultTeam: availableForDefaultTeam,
         ),
       );
 

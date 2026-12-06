@@ -1,4 +1,3 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
@@ -24,15 +23,18 @@ typedef FilteredWorkerQuery = ({
 WorkerQuery query,
 String? gender,
 String? labourOrigin,
+bool? availableForDefaultTeam,
 });
 
-/// Used by screens that need gender and labour-origin filtering.
+/// Used by screens that need gender, labour-origin
+/// and default-team availability filtering.
 final filteredWorkerPageProvider =
 FutureProvider.family<WorkerPage, FilteredWorkerQuery>(
       (ref, request) => ref.watch(workerRepositoryProvider).list(
     request.query,
     gender: request.gender,
     labourOrigin: request.labourOrigin,
+    availableForDefaultTeam: request.availableForDefaultTeam,
   ),
 );
 

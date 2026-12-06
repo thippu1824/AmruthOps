@@ -13,6 +13,7 @@ class WorkerApi {
       WorkerQuery query, {
         String? gender,
         String? labourOrigin,
+        bool? availableForDefaultTeam,
       }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/workers',
@@ -24,6 +25,8 @@ class WorkerApi {
         if (query.active != null) 'active': query.active,
         if (gender != null) 'gender': gender,
         if (labourOrigin != null) 'labourOrigin': labourOrigin,
+        if (availableForDefaultTeam != null)
+          'availableForDefaultTeam': availableForDefaultTeam,
         'sortBy': query.sortBy,
         'direction': query.direction,
       },
