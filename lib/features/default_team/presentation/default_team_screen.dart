@@ -6,6 +6,7 @@ import '../models/plant_default_team.dart';
 import '../providers/default_team_providers.dart';
 import 'supervisor_picker_dialog.dart';
 import 'worker_picker_dialog.dart';
+import '../../workers/providers/worker_providers.dart';
 
 class DefaultTeamScreen extends ConsumerWidget {
   final int plantId;
@@ -262,6 +263,7 @@ class _TeamContent extends ConsumerWidget {
       );
 
       ref.invalidate(defaultTeamProvider(team.plantId));
+      ref.invalidate(filteredWorkerPageProvider);
 
       if (!context.mounted) return;
 
@@ -321,6 +323,7 @@ class _TeamContent extends ConsumerWidget {
       );
 
       ref.invalidate(defaultTeamProvider(team.plantId));
+      ref.invalidate(filteredWorkerPageProvider);
 
       if (!context.mounted) return;
 

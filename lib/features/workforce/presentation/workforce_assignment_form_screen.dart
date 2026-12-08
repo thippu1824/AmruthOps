@@ -225,6 +225,8 @@ class _WorkforceAssignmentFormScreenState
       await ref.read(workforceRepositoryProvider).bulkAssign(
         request: request,
       );
+      // Refresh worker availability across all plants and dates.
+      ref.invalidate(filteredWorkerPageProvider);
 
       ref.invalidate(
         plantWorkforceProvider(
