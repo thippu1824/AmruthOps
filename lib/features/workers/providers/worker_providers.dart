@@ -18,16 +18,17 @@ final workerPageProvider = FutureProvider.family<WorkerPage, WorkerQuery>(
       (ref, query) => ref.watch(workerRepositoryProvider).list(query),
 );
 
-/// Request parameters for filtered worker lists.
+// Request parameters for filtered worker lists.
 typedef FilteredWorkerQuery = ({
 WorkerQuery query,
 String? gender,
 String? labourOrigin,
 bool? availableForDefaultTeam,
+DateTime? availableForWorkDate,
 });
 
-/// Used by screens that need gender, labour-origin
-/// and default-team availability filtering.
+// Used by screens that need gender, labour-origin,
+// default-team and date-based availability filtering.
 final filteredWorkerPageProvider =
 FutureProvider.family<WorkerPage, FilteredWorkerQuery>(
       (ref, request) => ref.watch(workerRepositoryProvider).list(
@@ -35,6 +36,7 @@ FutureProvider.family<WorkerPage, FilteredWorkerQuery>(
     gender: request.gender,
     labourOrigin: request.labourOrigin,
     availableForDefaultTeam: request.availableForDefaultTeam,
+    availableForWorkDate: request.availableForWorkDate,
   ),
 );
 

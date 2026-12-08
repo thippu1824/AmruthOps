@@ -67,6 +67,7 @@ class WorkerRepository {
         String? gender,
         String? labourOrigin,
         bool? availableForDefaultTeam,
+        DateTime? availableForWorkDate,
       }) =>
       _run(
             () => _api.list(
@@ -74,6 +75,7 @@ class WorkerRepository {
           gender: gender,
           labourOrigin: labourOrigin,
           availableForDefaultTeam: availableForDefaultTeam,
+          availableForWorkDate: availableForWorkDate,
         ),
       );
 

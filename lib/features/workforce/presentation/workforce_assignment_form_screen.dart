@@ -10,11 +10,61 @@ import '../../../shared/widgets/app_async_states.dart';
 import '../../../shared/widgets/app_buttons.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
+
 import '../models/bulk_workforce_assignment_request.dart';
 import '../models/workforce_lookup.dart';
 import '../providers/workforce_providers.dart';
-import '../../workers/models/worker_page.dart';
+
+import '../../default_team/models/plant_default_team.dart';
+import '../../default_team/providers/default_team_providers.dart';
+
+import '../../workers/models/worker.dart';
 import '../../workers/providers/worker_providers.dart';
+
+enum _TeamMode {
+  defaultTeam,
+  manual,
+}
+
+class _SelectedWorker {
+  const _SelectedWorker({
+    required this.id,
+    required this.name,
+    required this.employeeCode,
+    this.mobileNumber,
+    this.gender,
+    this.labourOrigin,
+  });
+
+  final int id;
+  final String name;
+  final String employeeCode;
+  final String? mobileNumber;
+  final String? gender;
+  final String? labourOrigin;
+
+  factory _SelectedWorker.fromDefaultTeam(DefaultTeamWorker worker) {
+    return _SelectedWorker(
+      id: worker.id,
+      name: worker.workerName,
+      employeeCode: worker.employeeCode,
+      mobileNumber: worker.mobileNumber,
+      gender: worker.gender,
+      labourOrigin: worker.labourOrigin,
+    );
+  }
+
+  factory _SelectedWorker.fromWorker(Worker worker) {
+    return _SelectedWorker(
+      id: worker.id,
+      name: worker.workerName,
+      employeeCode: worker.employeeCode,
+      mobileNumber: worker.mobileNumber,
+      gender: worker.gender,
+      labourOrigin: worker.labourOrigin,
+    );
+  }
+}
 
 class WorkforceAssignmentFormScreen extends ConsumerStatefulWidget {
   const WorkforceAssignmentFormScreen({
@@ -33,20 +83,112 @@ class WorkforceAssignmentFormScreen extends ConsumerStatefulWidget {
 
 class _WorkforceAssignmentFormScreenState
     extends ConsumerState<WorkforceAssignmentFormScreen> {
-  int? _supervisorId;
-  final Set<int> _selectedWorkerIds = {};
+  _TeamMode _teamMode = _TeamMode.defaultTeam;
 
+  int? _supervisorId;
+
+  final Map<int, _SelectedWorker> _selectedWorkers = {};
+
+  int? _defaultSupervisorId;
+  final Map<int, _SelectedWorker> _defaultWorkers = {};
+
+  bool _defaultTeamInitialized = false;
   bool _saving = false;
+
   String? _submitError;
 
-  static const _workerQuery = (
-  page: 0,
-  size: 100,
-  search: '',
-  active: true,
-  sortBy: 'workerName',
-  direction: 'ASC',
-  );
+  int _workerPage = 0;
+  static const int _workerPageSize = 20;
+
+  String _workerSearch = '';
+  String? _gender;
+  String? _labourOrigin;
+
+  DateTime get _assignmentDate => DateTime.parse(widget.date);
+
+  void _initializeDefaultTeam(PlantDefaultTeam team) {
+    if (_defaultTeamInitialized) return;
+
+    _defaultTeamInitialized = true;
+
+    _defaultSupervisorId = team.supervisor?.id;
+
+    _defaultWorkers.clear();
+
+    for (final worker in team.workers) {
+      final selected = _SelectedWorker.fromDefaultTeam(worker);
+      _defaultWorkers[selected.id] = selected;
+    }
+
+    if (_teamMode == _TeamMode.defaultTeam) {
+      _supervisorId = _defaultSupervisorId;
+
+      _selectedWorkers
+        ..clear()
+        ..addAll(_defaultWorkers);
+    }
+  }
+
+  void _selectTeamMode(_TeamMode mode) {
+    if (_saving || _teamMode == mode) return;
+
+    setState(() {
+      _teamMode = mode;
+      _submitError = null;
+
+      if (mode == _TeamMode.defaultTeam) {
+        _supervisorId = _defaultSupervisorId;
+
+        _selectedWorkers
+          ..clear()
+          ..addAll(_defaultWorkers);
+      } else {
+        _supervisorId = null;
+        _selectedWorkers.clear();
+      }
+    });
+  }
+
+  void _removeWorker(int workerId) {
+    setState(() {
+      _selectedWorkers.remove(workerId);
+      _submitError = null;
+    });
+  }
+
+  void _toggleWorker(Worker worker) {
+    setState(() {
+      if (_selectedWorkers.containsKey(worker.id)) {
+        _selectedWorkers.remove(worker.id);
+      } else {
+        _selectedWorkers[worker.id] =
+            _SelectedWorker.fromWorker(worker);
+      }
+
+      _submitError = null;
+    });
+  }
+
+  void _changeGender(String? value) {
+    setState(() {
+      _gender = value == 'ALL' ? null : value;
+      _workerPage = 0;
+    });
+  }
+
+  void _changeLabourOrigin(String? value) {
+    setState(() {
+      _labourOrigin = value == 'ALL' ? null : value;
+      _workerPage = 0;
+    });
+  }
+
+  void _changeSearch(String value) {
+    setState(() {
+      _workerSearch = value.trim();
+      _workerPage = 0;
+    });
+  }
 
   Future<void> _submit() async {
     if (_supervisorId == null) {
@@ -56,7 +198,7 @@ class _WorkforceAssignmentFormScreenState
       return;
     }
 
-    if (_selectedWorkerIds.isEmpty) {
+    if (_selectedWorkers.isEmpty) {
       setState(() {
         _submitError = 'Please select at least one Worker.';
       });
@@ -75,7 +217,7 @@ class _WorkforceAssignmentFormScreenState
         supervisorGroups: [
           BulkSupervisorGroup(
             supervisorId: _supervisorId!,
-            workerIds: _selectedWorkerIds.toList(),
+            workerIds: _selectedWorkers.keys.toList(),
           ),
         ],
       );
@@ -134,8 +276,8 @@ class _WorkforceAssignmentFormScreenState
   Widget build(BuildContext context) {
     final lookupAsync = ref.watch(workforceLookupProvider);
 
-    final workerAsync = ref.watch(
-      workerPageProvider(_workerQuery),
+    final defaultTeamAsync = ref.watch(
+      defaultTeamProvider(widget.plantId),
     );
 
     final workforceAsync = ref.watch(
@@ -145,6 +287,25 @@ class _WorkforceAssignmentFormScreenState
           date: widget.date,
         ),
       ),
+    );
+
+    final workerRequest = (
+    query: (
+    page: _workerPage,
+    size: _workerPageSize,
+    search: _workerSearch,
+    active: true,
+    sortBy: 'workerName',
+    direction: 'ASC',
+    ),
+    gender: _gender,
+    labourOrigin: _labourOrigin,
+    availableForDefaultTeam: null,
+    availableForWorkDate: _assignmentDate,
+    );
+
+    final workersAsync = ref.watch(
+      filteredWorkerPageProvider(workerRequest),
     );
 
     return lookupAsync.when(
@@ -205,27 +366,39 @@ class _WorkforceAssignmentFormScreenState
               );
             }
 
-            return workerAsync.when(
+            return defaultTeamAsync.when(
               loading: () => const SizedBox(
-                height: 260,
+                height: 300,
                 child: AppLoadingIndicator(
-                  message: 'Loading active workers...',
+                  message: 'Loading plant default team...',
                 ),
               ),
-              error: (error, stackTrace) => AppErrorState(
-                title: 'Workers could not be loaded',
-                message: error is Exception
-                    ? error.toString()
-                    : 'Please try again.',
-                onRetry: () {
-                  ref.invalidate(workerPageProvider(_workerQuery));
-                },
-              ),
-              data: (workerPage) => _buildForm(
+              error: (error, stackTrace) => _buildForm(
                 plant: plant,
                 supervisors: lookup.supervisors,
-                workerPage: workerPage,
+                workersAsync: workersAsync,
+                workerRequest: workerRequest,
+                defaultTeamError: true,
               ),
+              data: (team) {
+                if (!_defaultTeamInitialized) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted || _defaultTeamInitialized) return;
+
+                    setState(() {
+                      _initializeDefaultTeam(team);
+                    });
+                  });
+                }
+
+                return _buildForm(
+                  plant: plant,
+                  supervisors: lookup.supervisors,
+                  workersAsync: workersAsync,
+                  workerRequest: workerRequest,
+                  defaultTeam: team,
+                );
+              },
             );
           },
         );
@@ -236,24 +409,37 @@ class _WorkforceAssignmentFormScreenState
   Widget _buildForm({
     required WorkforcePlantOption plant,
     required List<WorkforceSupervisorOption> supervisors,
-    required WorkerPage workerPage,
+    required AsyncValue workersAsync,
+    required Object workerRequest,
+    PlantDefaultTeam? defaultTeam,
+    bool defaultTeamError = false,
   }) {
-    final workers = workerPage.content;
+    final supervisorExists = supervisors.any(
+          (supervisor) => supervisor.id == _supervisorId,
+    );
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 850),
+        constraints: const BoxConstraints(maxWidth: 900),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppSectionHeader(
               title: 'Assign workforce',
               subtitle:
-              'Select a Supervisor and assign Workers to ${plant.plantName}.',
+              'Prepare the daily team for ${plant.plantName}.',
             ),
+
             const SizedBox(height: AppSpacing.x4),
 
             _buildAssignmentIntro(plant.plantName),
+
+            const SizedBox(height: AppSpacing.x4),
+
+            _buildTeamModeCard(
+              defaultTeam: defaultTeam,
+              defaultTeamError: defaultTeamError,
+            ),
 
             const SizedBox(height: AppSpacing.x4),
 
@@ -262,11 +448,21 @@ class _WorkforceAssignmentFormScreenState
               const SizedBox(height: AppSpacing.x3),
             ],
 
-            _buildSupervisorCard(supervisors),
+            _buildSupervisorCard(
+              supervisors: supervisors,
+              supervisorExists: supervisorExists,
+            ),
 
             const SizedBox(height: AppSpacing.x4),
 
-            _buildWorkersCard(workers),
+            _buildSelectedWorkersCard(),
+
+            const SizedBox(height: AppSpacing.x4),
+
+            _buildAvailableWorkersCard(
+              workersAsync: workersAsync,
+              workerRequest: workerRequest,
+            ),
 
             const SizedBox(height: AppSpacing.x4),
 
@@ -278,7 +474,7 @@ class _WorkforceAssignmentFormScreenState
   }
 
   Widget _buildAssignmentIntro(String plantName) {
-    final formattedDate = DateTime.parse(widget.date);
+    final formattedDate = _assignmentDate;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.x4),
@@ -331,9 +527,86 @@ class _WorkforceAssignmentFormScreenState
     );
   }
 
-  Widget _buildSupervisorCard(
-      List<WorkforceSupervisorOption> supervisors,
-      ) {
+  Widget _buildTeamModeCard({
+    required PlantDefaultTeam? defaultTeam,
+    required bool defaultTeamError,
+  }) {
+    return AppContentCard(
+      padding: const EdgeInsets.all(AppSpacing.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionHeading(
+            icon: Icons.groups_2_outlined,
+            title: 'Choose team source',
+            subtitle:
+            'Start with the permanent team or build a team for this date.',
+          ),
+          const SizedBox(height: AppSpacing.x3),
+          RadioListTile<_TeamMode>(
+            value: _TeamMode.defaultTeam,
+            groupValue: _teamMode,
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Use Permanent Default Team',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              defaultTeamError
+                  ? 'Default Team could not be loaded.'
+                  : defaultTeam == null
+                  ? 'Load the plant’s saved supervisor and workers.'
+                  : '${defaultTeam.workers.length} default workers'
+                  '${defaultTeam.supervisor == null ? ' · No default supervisor' : ' · Supervisor assigned'}',
+            ),
+            onChanged: _saving
+                ? null
+                : (value) {
+              if (value != null) _selectTeamMode(value);
+            },
+          ),
+          const Divider(height: 1),
+          RadioListTile<_TeamMode>(
+            value: _TeamMode.manual,
+            groupValue: _teamMode,
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Build Team Manually',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: const Text(
+              'Choose a supervisor and workers available on this date.',
+            ),
+            onChanged: _saving
+                ? null
+                : (value) {
+              if (value != null) _selectTeamMode(value);
+            },
+          ),
+          if (_teamMode == _TeamMode.defaultTeam) ...[
+            const SizedBox(height: AppSpacing.x2),
+            Text(
+              'Changes made below apply only to this daily assignment. '
+                  'Your permanent Default Team will not be modified.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.primary,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSupervisorCard({
+    required List<WorkforceSupervisorOption> supervisors,
+    required bool supervisorExists,
+  }) {
+    final currentSupervisor = supervisors.where(
+          (supervisor) => supervisor.id == _supervisorId,
+    );
+
     return AppContentCard(
       padding: const EdgeInsets.all(AppSpacing.x4),
       child: Column(
@@ -341,8 +614,10 @@ class _WorkforceAssignmentFormScreenState
         children: [
           _sectionHeading(
             icon: Icons.supervisor_account_outlined,
-            title: 'Select Supervisor',
-            subtitle: 'One Supervisor is allowed per plant and date.',
+            title: 'Daily Supervisor',
+            subtitle: _teamMode == _TeamMode.defaultTeam
+                ? 'You can replace the default supervisor for this date.'
+                : 'Select the supervisor for this daily team.',
           ),
           const SizedBox(height: AppSpacing.x4),
           if (supervisors.isEmpty)
@@ -353,7 +628,7 @@ class _WorkforceAssignmentFormScreenState
             )
           else
             DropdownButtonFormField<int>(
-              initialValue: _supervisorId,
+              initialValue: supervisorExists ? _supervisorId : null,
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Supervisor',
@@ -378,12 +653,43 @@ class _WorkforceAssignmentFormScreenState
                 });
               },
             ),
+          if (_supervisorId != null && !supervisorExists) ...[
+            const SizedBox(height: AppSpacing.x2),
+            Text(
+              'The default supervisor is not available in the active '
+                  'supervisor list. Please select another supervisor.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ],
+          if (currentSupervisor.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.x2),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _saving
+                    ? null
+                    : () {
+                  setState(() {
+                    _supervisorId = null;
+                    _submitError = null;
+                  });
+                },
+                icon: const Icon(Icons.person_remove_outlined),
+                label: const Text('Remove supervisor'),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildWorkersCard(List workers) {
+  Widget _buildSelectedWorkersCard() {
+    final selectedWorkers = _selectedWorkers.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
     return AppContentCard(
       padding: const EdgeInsets.all(AppSpacing.x4),
       child: Column(
@@ -391,90 +697,304 @@ class _WorkforceAssignmentFormScreenState
         children: [
           _sectionHeading(
             icon: Icons.groups_outlined,
-            title: 'Select Workers',
-            subtitle: 'Choose the Workers assigned to this Supervisor.',
+            title: 'Daily team members',
+            subtitle:
+            'Review the workers included in this day’s assignment.',
           ),
           const SizedBox(height: AppSpacing.x3),
           Row(
             children: [
               Text(
-                '${_selectedWorkerIds.length} selected',
+                '${selectedWorkers.length} selected',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const Spacer(),
-              TextButton(
-                onPressed: _saving || workers.isEmpty
-                    ? null
-                    : () {
-                  setState(() {
-                    if (_selectedWorkerIds.length == workers.length) {
-                      _selectedWorkerIds.clear();
-                    } else {
-                      _selectedWorkerIds
-                        ..clear()
-                        ..addAll(
-                          workers.map((worker) => worker.id as int),
-                        );
-                    }
-                    _submitError = null;
-                  });
-                },
-                child: Text(
-                  _selectedWorkerIds.length == workers.length
-                      ? 'Clear selection'
-                      : 'Select all',
+              if (selectedWorkers.isNotEmpty)
+                TextButton(
+                  onPressed: _saving
+                      ? null
+                      : () {
+                    setState(() {
+                      _selectedWorkers.clear();
+                      _submitError = null;
+                    });
+                  },
+                  child: const Text('Remove all'),
                 ),
-              ),
             ],
           ),
           const Divider(color: AppColors.outline),
-          if (workers.isEmpty)
+          if (selectedWorkers.isEmpty)
             const Padding(
               padding: EdgeInsets.all(AppSpacing.x3),
               child: Text(
-                'No active Workers are available for assignment.',
+                'No workers selected. Add workers from the available workers list below.',
                 textAlign: TextAlign.center,
               ),
             )
           else
-            ...workers.map((worker) {
-              final selected = _selectedWorkerIds.contains(worker.id);
-
-              return CheckboxListTile(
+            ...selectedWorkers.map(
+                  (worker) => ListTile(
                 contentPadding: EdgeInsets.zero,
-                value: selected,
-                activeColor: AppColors.primary,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(
-                  worker.workerName,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.primarySoft,
+                  child: Text(
+                    worker.name.isNotEmpty
+                        ? worker.name[0].toUpperCase()
+                        : '?',
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
+                ),
+                title: Text(
+                  worker.name,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  worker.employeeCode,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textMuted,
+                  [
+                    worker.employeeCode,
+                    if (worker.gender != null) worker.gender!,
+                    if (worker.labourOrigin != null) worker.labourOrigin!,
+                  ].join(' · '),
+                ),
+                trailing: IconButton(
+                  tooltip: 'Remove from daily team',
+                  onPressed: _saving ? null : () => _removeWorker(worker.id),
+                  icon: Icon(
+                    Icons.remove_circle_outline,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                 ),
-                onChanged: _saving
-                    ? null
-                    : (checked) {
-                  setState(() {
-                    if (checked == true) {
-                      _selectedWorkerIds.add(worker.id);
-                    } else {
-                      _selectedWorkerIds.remove(worker.id);
-                    }
-                    _submitError = null;
-                  });
-                },
-              );
-            }),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAvailableWorkersCard({
+    required AsyncValue workersAsync,
+    required Object workerRequest,
+  }) {
+    return AppContentCard(
+      padding: const EdgeInsets.all(AppSpacing.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionHeading(
+            icon: Icons.person_search_outlined,
+            title: 'Available workers',
+            subtitle:
+            'Only active workers not assigned to a permanent team or another plant on this date are listed.',
+          ),
+          const SizedBox(height: AppSpacing.x3),
+          TextField(
+            enabled: !_saving,
+            onChanged: _changeSearch,
+            decoration: InputDecoration(
+              hintText: 'Search worker name or employee code',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _workerSearch.isEmpty
+                  ? null
+                  : IconButton(
+                onPressed: _saving
+                    ? null
+                    : () => _changeSearch(''),
+                icon: const Icon(Icons.close),
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.x3),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked = constraints.maxWidth < 500;
+
+              final genderDropdown = _buildFilterDropdown(
+                label: 'Gender',
+                value: _gender ?? 'ALL',
+                items: const [
+                  DropdownMenuItem(value: 'ALL', child: Text('All')),
+                  DropdownMenuItem(value: 'MALE', child: Text('Male')),
+                  DropdownMenuItem(value: 'FEMALE', child: Text('Female')),
+                  DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+                ],
+                onChanged: _changeGender,
+              );
+
+              final originDropdown = _buildFilterDropdown(
+                label: 'Labour origin',
+                value: _labourOrigin ?? 'ALL',
+                items: const [
+                  DropdownMenuItem(value: 'ALL', child: Text('All')),
+                  DropdownMenuItem(value: 'LOCAL', child: Text('Local')),
+                  DropdownMenuItem(
+                    value: 'OTHER_STATE',
+                    child: Text('Other State'),
+                  ),
+                ],
+                onChanged: _changeLabourOrigin,
+              );
+
+              if (stacked) {
+                return Column(
+                  children: [
+                    genderDropdown,
+                    const SizedBox(height: AppSpacing.x2),
+                    originDropdown,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: genderDropdown),
+                  const SizedBox(width: AppSpacing.x3),
+                  Expanded(child: originDropdown),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.x3),
+          workersAsync.when(
+            loading: () => const SizedBox(
+              height: 180,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, stackTrace) => Column(
+              children: [
+                const Text('Unable to load available workers.'),
+                TextButton(
+                  onPressed: () {
+                    ref.invalidate(
+                      filteredWorkerPageProvider(
+                        workerRequest as FilteredWorkerQuery,
+                      ),
+                    );
+                  },
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+            data: (page) {
+              final workers = page.content;
+
+              if (workers.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.all(AppSpacing.x4),
+                  child: Text(
+                    'No available workers match these filters.',
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
+
+              return Column(
+                children: [
+                  ...workers.map((worker) {
+                    final selected =
+                    _selectedWorkers.containsKey(worker.id);
+
+                    return CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: selected,
+                      activeColor: AppColors.primary,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        worker.workerName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        [
+                          worker.employeeCode,
+                          if (worker.mobileNumber != null &&
+                              worker.mobileNumber!.isNotEmpty)
+                            worker.mobileNumber!,
+                          if (worker.gender != null) worker.gender!,
+                          if (worker.labourOrigin != null)
+                            worker.labourOrigin!,
+                        ].join(' · '),
+                      ),
+                      onChanged: _saving
+                          ? null
+                          : (_) => _toggleWorker(worker),
+                    );
+                  }),
+                  const Divider(color: AppColors.outline),
+                  Row(
+                    children: [
+                      Text(
+                        'Page ${page.page + 1} of ${page.totalPages}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: 'Previous page',
+                        onPressed: _saving || page.first
+                            ? null
+                            : () {
+                          setState(() {
+                            _workerPage--;
+                          });
+                        },
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      IconButton(
+                        tooltip: 'Next page',
+                        onPressed: _saving || page.last
+                            ? null
+                            : () {
+                          setState(() {
+                            _workerPage++;
+                          });
+                        },
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterDropdown({
+    required String label,
+    required String value,
+    required List<DropdownMenuItem<String>> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 4,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          isDense: true,
+          items: items,
+          onChanged: _saving ? null : onChanged,
+        ),
       ),
     );
   }

@@ -179,6 +179,18 @@ class _WorkforceAssignmentScreenState
                     plantId: selectedPlantId,
                   ),
                 ),
+
+                const SizedBox(height: AppSpacing.x5),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: AppSecondaryButton(
+                    label: 'Assignment history',
+                    icon: Icons.history_rounded,
+                    onPressed: _openHistory,
+                    expand: compact,
+                  ),
+                ),
               ],
             );
           },
@@ -191,42 +203,11 @@ class _WorkforceAssignmentScreenState
       int plantId, {
         required bool compact,
       }) {
-    if (compact) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppPrimaryButton(
-            label: 'Assign workforce',
-            icon: Icons.group_add_outlined,
-            onPressed: () => _openAssignment(plantId),
-            expand: true,
-          ),
-          const SizedBox(height: AppSpacing.x2),
-          AppSecondaryButton(
-            label: 'Assignment history',
-            icon: Icons.history_rounded,
-            onPressed: _openHistory,
-            expand: true,
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppSecondaryButton(
-          label: 'History',
-          icon: Icons.history_rounded,
-          onPressed: _openHistory,
-        ),
-        const SizedBox(width: AppSpacing.x2),
-        AppPrimaryButton(
-          label: 'Assign workforce',
-          icon: Icons.group_add_outlined,
-          onPressed: () => _openAssignment(plantId),
-        ),
-      ],
+    return AppPrimaryButton(
+      label: 'Assign workforce',
+      icon: Icons.group_add_outlined,
+      onPressed: () => _openAssignment(plantId),
+      expand: compact,
     );
   }
 
@@ -304,16 +285,11 @@ class _WorkforceAssignmentScreenState
         required int plantId,
       }) {
     if (workforce.supervisorGroups.isEmpty) {
-      return AppEmptyState(
+      return const AppEmptyState(
         title: 'No workforce assigned',
         message:
         'There are no Supervisor or Worker assignments for this plant on the selected date.',
         icon: Icons.groups_outlined,
-        action: AppPrimaryButton(
-          label: 'Assign workforce',
-          icon: Icons.group_add_outlined,
-          onPressed: () => _openAssignment(plantId),
-        ),
       );
     }
 
@@ -454,12 +430,119 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
+
 class _SupervisorGroupCard extends StatelessWidget {
   const _SupervisorGroupCard({
     required this.group,
   });
 
   final SupervisorGroup group;
+
+  String _formatValue(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Not specified';
+    }
+
+    return value
+        .replaceAll('_', ' ')
+        .toLowerCase()
+        .split(' ')
+        .map(
+          (word) => word.isEmpty
+          ? word
+          : '${word[0].toUpperCase()}${word.substring(1)}',
+    )
+        .join(' ');
+  }
+
+  Widget _buildWorkerInfo(
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        required String value,
+      }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 14,
+          color: AppColors.textMuted,
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            '$label: $value',
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.textMuted,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWorkerCard(
+      BuildContext context,
+      AssignedWorkerSummary worker,
+      ) {
+    return Container(
+      constraints: const BoxConstraints(
+        minWidth: 210,
+        maxWidth: 280,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.x3),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.outline,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 19,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: AppSpacing.x2),
+              Expanded(
+                child: Text(
+                  worker.workerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.x2),
+          _buildWorkerInfo(
+            context,
+            icon: Icons.person_outline,
+            label: 'Gender',
+            value: _formatValue(worker.gender),
+          ),
+          const SizedBox(height: AppSpacing.x1),
+          _buildWorkerInfo(
+            context,
+            icon: Icons.location_on_outlined,
+            label: 'Origin',
+            value: _formatValue(worker.labourOrigin),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -531,7 +614,7 @@ class _SupervisorGroupCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.x2),
+          const SizedBox(height: AppSpacing.x3),
           if (group.workers.isEmpty)
             Text(
               'No workers assigned to this Supervisor yet.',
@@ -543,23 +626,13 @@ class _SupervisorGroupCard extends StatelessWidget {
             Wrap(
               spacing: AppSpacing.x2,
               runSpacing: AppSpacing.x2,
-              children: group.workers.map((worker) {
-                return Chip(
-                  avatar: const Icon(
-                    Icons.person_outline_rounded,
-                    size: 17,
-                  ),
-                  label: Text(worker.workerName),
-                  backgroundColor: AppColors.surfaceAlt,
-                  side: const BorderSide(
-                    color: AppColors.outline,
-                  ),
-                  labelStyle: Theme.of(context).textTheme.bodySmall,
-                );
-              }).toList(),
+              children: group.workers
+                  .map((worker) => _buildWorkerCard(context, worker))
+                  .toList(),
             ),
         ],
       ),
     );
   }
 }
+

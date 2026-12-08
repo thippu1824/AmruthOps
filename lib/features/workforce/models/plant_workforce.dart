@@ -60,10 +60,14 @@ class AssignedWorkerSummary {
   const AssignedWorkerSummary({
     required this.workerId,
     required this.workerName,
+    this.gender,
+    this.labourOrigin,
   });
 
   final int workerId;
   final String workerName;
+  final String? gender;
+  final String? labourOrigin;
 
   factory AssignedWorkerSummary.fromJson(
       Map<String, dynamic> json,
@@ -71,6 +75,8 @@ class AssignedWorkerSummary {
     return AssignedWorkerSummary(
       workerId: (json['workerId'] as num).toInt(),
       workerName: json['workerName'] as String,
+      gender: json['gender'] as String?,
+      labourOrigin: json['labourOrigin'] as String?,
     );
   }
 }

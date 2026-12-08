@@ -14,6 +14,7 @@ class WorkerApi {
         String? gender,
         String? labourOrigin,
         bool? availableForDefaultTeam,
+        DateTime? availableForWorkDate,
       }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/workers',
@@ -27,6 +28,11 @@ class WorkerApi {
         if (labourOrigin != null) 'labourOrigin': labourOrigin,
         if (availableForDefaultTeam != null)
           'availableForDefaultTeam': availableForDefaultTeam,
+        if (availableForWorkDate != null)
+          'availableForWorkDate':
+          '${availableForWorkDate.year.toString().padLeft(4, '0')}-'
+              '${availableForWorkDate.month.toString().padLeft(2, '0')}-'
+              '${availableForWorkDate.day.toString().padLeft(2, '0')}',
         'sortBy': query.sortBy,
         'direction': query.direction,
       },

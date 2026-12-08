@@ -125,6 +125,7 @@ class _WorkerPickerDialogState extends ConsumerState<WorkerPickerDialog> {
     gender: _gender,
     labourOrigin: _labourOrigin,
     availableForDefaultTeam: true,
+    availableForWorkDate: null,
     );
 
     final workersAsync = ref.watch(
