@@ -225,6 +225,13 @@ class _WorkforceAssignmentFormScreenState
       await ref.read(workforceRepositoryProvider).bulkAssign(
         request: request,
       );
+
+      ref.invalidate(
+        workforceLookupProvider((
+        assignmentDate: widget.date,
+        plantId: widget.plantId,
+        )),
+      );
       // Refresh worker availability across all plants and dates.
       ref.invalidate(filteredWorkerPageProvider);
 
@@ -276,7 +283,8 @@ class _WorkforceAssignmentFormScreenState
 
   @override
   Widget build(BuildContext context) {
-    final lookupAsync = ref.watch(workforceLookupProvider);
+    final lookupAsync = ref.watch(workforceLookupProvider((assignmentDate: widget.date,
+      plantId: widget.plantId, )),);
 
     final defaultTeamAsync = ref.watch(
       defaultTeamProvider(widget.plantId),
@@ -322,7 +330,10 @@ class _WorkforceAssignmentFormScreenState
         message: error is Exception
             ? error.toString()
             : 'Please try again.',
-        onRetry: () => ref.invalidate(workforceLookupProvider),
+        onRetry: () => ref.invalidate(
+          workforceLookupProvider((
+          assignmentDate: widget.date,
+          plantId: widget.plantId, )),),
       ),
       data: (lookup) {
         final plant = lookup.plants

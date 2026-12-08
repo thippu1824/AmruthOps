@@ -60,8 +60,16 @@ class UserRepository {
 
   final UserApi _api;
 
-  Future<UserPage> list(UserQuery query) =>
-      _run(() => _api.list(query));
+  Future<UserPage> list(
+      UserQuery query, {
+        int? plantId,
+      }) =>
+      _run(
+            () => _api.list(
+          query,
+          plantId: plantId,
+        ),
+      );
 
   Future<AppUser> get(int id) =>
       _run(() => _api.get(id));

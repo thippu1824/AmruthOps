@@ -69,7 +69,12 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
   @override
   Widget build(BuildContext context) {
     final query = _query;
-    final usersAsync = ref.watch(userPageProvider(query));
+    final usersAsync = ref.watch(
+      userPageProvider((
+      query: query,
+      plantId: null,
+      )),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,7 +236,12 @@ class _UserDirectoryScreenState extends ConsumerState<UserDirectoryScreen> {
               message: error is Exception
                   ? error.toString()
                   : 'Please check your connection and try again.',
-              onRetry: () => ref.invalidate(userPageProvider(query)),
+              onRetry: () => ref.invalidate(
+                userPageProvider((
+                query: query,
+                plantId: null,
+                )),
+              ),
             ),
           ),
           data: (page) => _UserResults(

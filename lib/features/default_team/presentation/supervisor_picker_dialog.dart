@@ -5,7 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../users/providers/user_providers.dart';
 
 class SupervisorPickerDialog extends ConsumerStatefulWidget {
-  const SupervisorPickerDialog({super.key});
+  final int plantId;
+
+  const SupervisorPickerDialog({
+    super.key,
+    required this.plantId,
+  });
 
   @override
   ConsumerState<SupervisorPickerDialog> createState() =>
@@ -27,15 +32,20 @@ class _SupervisorPickerDialogState
 
   @override
   Widget build(BuildContext context) {
+    final query = (
+    page: _page,
+    size: 20,
+    search: _search,
+    role: 'SUPERVISOR',
+    active: true,
+    sortBy: 'username',
+    direction: 'ASC',
+    );
+
     final supervisorsAsync = ref.watch(
       userPageProvider((
-      page: _page,
-      size: 20,
-      search: _search,
-      role: 'SUPERVISOR',
-      active: true,
-      sortBy: 'username',
-      direction: 'ASC',
+      query: query,
+      plantId: widget.plantId,
       )),
     );
 
@@ -132,13 +142,8 @@ class _SupervisorPickerDialogState
                       onRetry: () {
                         ref.invalidate(
                           userPageProvider((
-                          page: _page,
-                          size: 20,
-                          search: _search,
-                          role: 'SUPERVISOR',
-                          active: true,
-                          sortBy: 'username',
-                          direction: 'ASC',
+                          query: query,
+                          plantId: widget.plantId,
                           )),
                         );
                       },
@@ -182,9 +187,10 @@ class _SupervisorPickerDialogState
                               [
                                 supervisor.employeeCode,
                                 supervisor.username,
-                              ].whereType<String>().where(
-                                    (value) => value.isNotEmpty,
-                              ).join(' • '),
+                              ]
+                                  .whereType<String>()
+                                  .where((value) => value.isNotEmpty)
+                                  .join(' • '),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: Color(0xFF788397),
@@ -227,7 +233,9 @@ class _SupervisorPickerDialogState
                         onPressed: result.first
                             ? null
                             : () {
-                          setState(() => _page = result.page - 1);
+                          setState(() {
+                            _page = result.page - 1;
+                          });
                         },
                         icon: const Icon(Icons.chevron_left),
                       ),
@@ -236,7 +244,9 @@ class _SupervisorPickerDialogState
                         onPressed: result.last
                             ? null
                             : () {
-                          setState(() => _page = result.page + 1);
+                          setState(() {
+                            _page = result.page + 1;
+                          });
                         },
                         icon: const Icon(Icons.chevron_right),
                       ),

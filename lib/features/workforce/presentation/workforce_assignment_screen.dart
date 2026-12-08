@@ -58,7 +58,7 @@ class _WorkforceAssignmentScreenState
 
   @override
   Widget build(BuildContext context) {
-    final lookupAsync = ref.watch(workforceLookupProvider);
+    final lookupAsync = ref.watch(workforceAllLookupProvider);
 
     return lookupAsync.when(
       loading: () => const SizedBox(
@@ -74,7 +74,7 @@ class _WorkforceAssignmentScreenState
           message: error is Exception
               ? error.toString()
               : 'Please check your connection and try again.',
-          onRetry: () => ref.invalidate(workforceLookupProvider),
+          onRetry: () => ref.invalidate(workforceAllLookupProvider),
         ),
       ),
       data: (lookup) {

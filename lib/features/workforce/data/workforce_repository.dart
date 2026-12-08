@@ -12,8 +12,19 @@ class WorkforceRepository {
 
   final WorkforceApi _api;
 
-  Future<WorkforceLookup> getLookup() {
-    return _api.getLookup();
+  Future<WorkforceLookup> getLookup({
+    required String assignmentDate,
+    required int plantId,
+  }) {
+    return _api.getLookup(
+      assignmentDate: assignmentDate,
+      plantId: plantId,
+    );
+  }
+
+  /// Loads active plants and all active supervisors for history filters.
+  Future<WorkforceLookup> getAllLookup() {
+    return _api.getAllLookup();
   }
 
   Future<PlantWorkforce> getPlantWorkforce({

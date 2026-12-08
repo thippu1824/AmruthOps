@@ -17,9 +17,21 @@ final workforceRepositoryProvider = Provider<WorkforceRepository>(
       (ref) => WorkforceRepository(ref.watch(workforceApiProvider)),
 );
 
-final workforceLookupProvider = FutureProvider<WorkforceLookup>(
-      (ref) => ref.watch(workforceRepositoryProvider).getLookup(),
+final workforceLookupProvider = FutureProvider.family<
+    WorkforceLookup,
+    ({String assignmentDate, int plantId})>(
+      (ref, query) {
+    return ref.watch(workforceRepositoryProvider).getLookup(
+      assignmentDate: query.assignmentDate,
+      plantId: query.plantId,
+    );
+  },
 );
+
+final workforceAllLookupProvider =
+FutureProvider<WorkforceLookup>((ref) {
+  return ref.watch(workforceRepositoryProvider).getAllLookup();
+});
 
 final plantWorkforceProvider =
 FutureProvider.family<PlantWorkforce, PlantWorkforceQuery>(

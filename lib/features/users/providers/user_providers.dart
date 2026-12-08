@@ -6,16 +6,22 @@ import '../data/user_repository.dart';
 import '../models/app_user.dart';
 import '../models/user_page.dart';
 
-final userApiProvider = Provider<UserApi>((ref) => UserApi(DioClient.instance));
+final userApiProvider =
+Provider<UserApi>((ref) => UserApi(DioClient.instance));
 
 final userRepositoryProvider = Provider<UserRepository>(
-  (ref) => UserRepository(ref.watch(userApiProvider)),
+      (ref) => UserRepository(ref.watch(userApiProvider)),
 );
 
-final userPageProvider = FutureProvider.family<UserPage, UserQuery>(
-  (ref, query) => ref.watch(userRepositoryProvider).list(query),
+final userPageProvider = FutureProvider.family<
+    UserPage,
+    ({UserQuery query, int? plantId})>(
+      (ref, params) => ref.watch(userRepositoryProvider).list(
+    params.query,
+    plantId: params.plantId,
+  ),
 );
 
 final userDetailsProvider = FutureProvider.family<AppUser, int>(
-  (ref, id) => ref.watch(userRepositoryProvider).get(id),
+      (ref, id) => ref.watch(userRepositoryProvider).get(id),
 );

@@ -9,7 +9,7 @@ class UserApi {
 
   final Dio _dio;
 
-  Future<UserPage> list(UserQuery query) async {
+  Future<UserPage> list(UserQuery query, {int? plantId,}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/users',
       queryParameters: {
@@ -18,6 +18,7 @@ class UserApi {
         if (query.search.trim().isNotEmpty) 'search': query.search.trim(),
         if (query.role != null) 'role': query.role,
         if (query.active != null) 'active': query.active,
+        if (plantId != null) 'plantId': plantId,
         'sortBy': query.sortBy,
         'direction': query.direction,
       },

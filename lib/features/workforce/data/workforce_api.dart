@@ -13,10 +13,25 @@ class WorkforceApi {
 
   final Dio _dio;
 
-  /// Loads active plants and active supervisors.
-  Future<WorkforceLookup> getLookup() async {
+  Future<WorkforceLookup> getLookup({
+    required String assignmentDate,
+    required int plantId,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/workforce-assignments/lookup',
+      queryParameters: {
+        'assignmentDate': assignmentDate,
+        'plantId': plantId,
+      },
+    );
+
+    return WorkforceLookup.fromJson(response.data!);
+  }
+
+  /// Loads active plants and all active supervisors for history filters.
+  Future<WorkforceLookup> getAllLookup() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/workforce-assignments/lookup/all',
     );
 
     return WorkforceLookup.fromJson(response.data!);

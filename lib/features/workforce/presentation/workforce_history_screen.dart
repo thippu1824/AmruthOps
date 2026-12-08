@@ -190,7 +190,7 @@ class _WorkforceHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
-    final lookupAsync = ref.watch(workforceLookupProvider);
+    final lookupAsync = ref.watch(workforceAllLookupProvider);
     final historyAsync = ref.watch(
       workforceAssignmentPageProvider(_query),
     );
@@ -217,7 +217,7 @@ class _WorkforceHistoryScreenState
           error: (error, stackTrace) => AppErrorState(
             title: 'Filter options could not be loaded',
             message: error.toString(),
-            onRetry: () => ref.invalidate(workforceLookupProvider),
+            onRetry: () => ref.invalidate(workforceAllLookupProvider),
           ),
           data: (lookup) => _buildFilters(lookup),
         ),
@@ -683,11 +683,11 @@ class _WorkforceHistoryScreenState
               'Assignment ID',
               '#${assignment.assignmentId}',
             ),
-              _detailRow(
-                Icons.person_outline,
-                'Assigned by',
-                assignment.assignedBy!,
-              ),
+            _detailRow(
+              Icons.person_outline,
+              'Assigned by',
+              assignment.assignedBy,
+            ),
             if (!assignment.assignmentActive)
               _detailRow(
                 Icons.remove_circle_outline,

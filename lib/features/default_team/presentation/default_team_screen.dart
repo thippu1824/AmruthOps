@@ -1,4 +1,6 @@
 
+import 'package:amruth_ops/features/users/providers/user_providers.dart';
+import 'package:amruth_ops/features/workforce/providers/workforce_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -155,7 +157,9 @@ class _TeamContent extends ConsumerWidget {
       ) async {
     final selectedSupervisorId = await showDialog<int>(
       context: context,
-      builder: (_) => const SupervisorPickerDialog(),
+      builder: (_) => SupervisorPickerDialog(
+        plantId: team.plantId,
+      ),
     );
 
     if (selectedSupervisorId == null || !context.mounted) {
@@ -169,6 +173,8 @@ class _TeamContent extends ConsumerWidget {
       );
 
       ref.invalidate(defaultTeamProvider(team.plantId));
+      ref.invalidate(userPageProvider);
+      ref.invalidate(workforceLookupProvider);
 
       if (!context.mounted) return;
 
@@ -222,6 +228,8 @@ class _TeamContent extends ConsumerWidget {
           .removeSupervisor(team.plantId);
 
       ref.invalidate(defaultTeamProvider(team.plantId));
+      ref.invalidate(userPageProvider);
+      ref.invalidate(workforceLookupProvider);
 
       if (!context.mounted) return;
 
@@ -263,6 +271,8 @@ class _TeamContent extends ConsumerWidget {
       );
 
       ref.invalidate(defaultTeamProvider(team.plantId));
+      ref.invalidate(userPageProvider);
+      ref.invalidate(workforceLookupProvider);
       ref.invalidate(filteredWorkerPageProvider);
 
       if (!context.mounted) return;
@@ -323,6 +333,8 @@ class _TeamContent extends ConsumerWidget {
       );
 
       ref.invalidate(defaultTeamProvider(team.plantId));
+      ref.invalidate(userPageProvider);
+      ref.invalidate(workforceLookupProvider);
       ref.invalidate(filteredWorkerPageProvider);
 
       if (!context.mounted) return;

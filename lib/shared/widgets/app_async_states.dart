@@ -95,38 +95,42 @@ class _MessageState extends StatelessWidget {
   final Widget? action;
   final Color iconColor;
 
+
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.x8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 42, color: iconColor),
-              const SizedBox(height: AppSpacing.x4),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: AppTypography.title,
-              ),
-              const SizedBox(height: AppSpacing.x2),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textMuted),
-              ),
-              if (action != null) ...[
-                const SizedBox(height: AppSpacing.x5),
-                action!,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.x8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 42, color: iconColor),
+                const SizedBox(height: AppSpacing.x4),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.title,
+                ),
+                const SizedBox(height: AppSpacing.x2),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.textMuted),
+                ),
+                if (action != null) ...[
+                  const SizedBox(height: AppSpacing.x5),
+                  action!,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
 }
